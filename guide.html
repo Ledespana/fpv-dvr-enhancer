@@ -1,0 +1,959 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide · FPV DVR Enhancer</title>
+<meta name="description" content="How to use FPV DVR Enhancer: clean analog FPV DVR, edit digital DJI footage, best moments, slow motion, GPS minimap and 3D flight from the OSD, export tips and offline use.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="canonical" href="https://fpv-dvr-enhancer.com/guide">
+<link rel="alternate" hreflang="en" href="https://fpv-dvr-enhancer.com/guide">
+<link rel="alternate" hreflang="es" href="https://fpv-dvr-enhancer.com/es/guia">
+<meta property="og:title" content="FPV DVR Enhancer · Guide">
+<meta property="og:description" content="Everything the app does and how to use it: analog cleaning, digital color, best moments, GPS minimap and 3D flight.">
+<meta property="og:image" content="https://fpv-dvr-enhancer.com/img/og.jpg">
+<style>
+  /* Estilo de documentación (barra, menú lateral, oscuro/claro), con los colores de la web */
+  :root { --bg: #0b0c0f; --bg-soft: #111318; --panel: #15181e; --panel-2: #1b1f27; --line: #262b35; --text: #e8eaef; --text-2: #9aa2b1; --accent: #c6f432; --accent-ink: #162000; --ok: #5fd08a; --warn: #f2c14e; --bad: #e5534b; --bar: 60px; color-scheme: dark; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --bg: #ffffff; --bg-soft: #f6f6f7; --panel: #f6f6f7; --panel-2: #ececef; --line: #e2e2e6; --text: #1b1b1f; --text-2: #4b5060; --accent: #4d7300; --accent-ink: #fff; --ok: #1f9d55; --warn: #b7791f; --bad: #c53030; color-scheme: light; } }
+  :root[data-theme="light"] { --bg: #ffffff; --bg-soft: #f6f6f7; --panel: #f6f6f7; --panel-2: #ececef; --line: #e2e2e6; --text: #1b1b1f; --text-2: #4b5060; --accent: #4d7300; --accent-ink: #fff; --ok: #1f9d55; --warn: #b7791f; --bad: #c53030; color-scheme: light; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: calc(var(--bar) + 16px); }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.65 Barlow, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent); }
+  .skip { position: absolute; left: -9999px; top: 8px; z-index: 50; background: var(--accent); color: var(--accent-ink); padding: 6px 12px; border-radius: 8px; }
+  .skip:focus { left: 8px; }
+
+  /* barra superior */
+  .bar { position: sticky; top: 0; z-index: 30; height: var(--bar); display: flex; align-items: center; gap: 14px; padding: 0 20px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 8px; color: var(--text); text-decoration: none; font-weight: 700; white-space: nowrap; }
+  .brand .tag { font-weight: 500; color: var(--text-2); border-left: 1px solid var(--line); padding-left: 8px; }
+  .search { display: flex; align-items: center; gap: 8px; margin-left: 24px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; height: 36px; width: 240px; color: var(--text-2); }
+  .search:focus-within { border-color: var(--accent); }
+  .search input { border: 0; background: transparent; color: var(--text); font: inherit; font-size: 14px; outline: 0; width: 100%; padding: 0; }
+  .search kbd { font-size: 11px; }
+  .barright { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .applink { font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .reportlink { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; }
+  .reportlink:hover { border-color: currentColor; }
+  .tips { font-size: 14px; }
+  .lang { display: flex; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+  .lang a { padding: 2px 10px; border-radius: 999px; color: var(--text-2); font-size: 13px; text-decoration: none; }
+  .lang a.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .iconbtn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--text-2); cursor: pointer; padding: 0; }
+  .iconbtn:hover { color: var(--text); background: var(--panel); }
+  .menu { display: none; }
+  #themeBtn .moon { display: none; }
+  :root[data-theme="light"] #themeBtn .sun { display: none; } :root[data-theme="light"] #themeBtn .moon { display: block; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme]) #themeBtn .sun { display: none; } :root:not([data-theme]) #themeBtn .moon { display: block; } }
+
+  /* menú lateral + contenido */
+  .layout { display: grid; grid-template-columns: 272px minmax(0, 1fr); max-width: 1180px; margin: 0 auto; }
+  .side { position: sticky; top: var(--bar); align-self: start; height: calc(100vh - var(--bar)); overflow-y: auto; padding: 24px 20px 40px 24px; border-right: 1px solid var(--line); }
+  .side nav { display: flex; flex-direction: column; }
+  .side .grp { margin: 20px 0 4px; font-size: 13px; font-weight: 700; color: var(--text); text-transform: none; }
+  .side a { display: block; padding: 4px 0 4px 12px; font-size: 14px; color: var(--text-2); text-decoration: none; border-left: 2px solid var(--line); line-height: 1.45; }
+  .side a:hover { color: var(--text); }
+  .side a.active { color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
+  .side a.intro { font-weight: 600; color: var(--text); border-left: 0; padding-left: 0; }
+  .side a.intro.active { color: var(--accent); }
+  .side .noresult { color: var(--text-2); font-size: 14px; }
+  main { min-width: 0; max-width: 820px; padding: 40px 48px 72px; }
+  .scrim { display: none; }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .menu { display: grid; }
+    .side { position: fixed; z-index: 40; top: var(--bar); left: 0; width: min(300px, 86vw); background: var(--bg); transform: translateX(-102%); transition: transform .2s ease; }
+    body.nav-open .side { transform: none; }
+    body.nav-open .scrim { display: block; position: fixed; inset: var(--bar) 0 0 0; z-index: 35; background: rgba(0,0,0,.45); }
+    main { padding: 28px 16px 64px; margin: 0 auto; width: 100%; }   /* con margen auto, sin ancho fijo, las tablas lo ensanchan */
+    .search { margin-left: auto; width: 180px; }
+    .applink, .brand .tag, .reportlink span { display: none; }
+    .reportlink { padding: 6px; }
+    .barright .applink, .brand .tag { display: none !important; }   /* gana a la regla de idioma ([data-l]) */
+  }
+  @media (max-width: 560px) { .bar { gap: 8px; padding: 0 10px; } .brand span:not(.tag) { display: none; } .search { width: auto; flex: 1; min-width: 0; } .search input { min-width: 0; } .search kbd { display: none; } .barright { gap: 6px; } }
+
+  /* contenido */
+  h1, h2, h3, .brand { font-family: "Chakra Petch", Barlow, sans-serif; }
+  h1 { font-size: 34px; line-height: 1.2; margin: 0 0 10px; letter-spacing: -0.01em; }
+  h2 { font-size: 24px; line-height: 1.3; margin: 56px 0 12px; padding-top: 28px; border-top: 1px solid var(--line); letter-spacing: -0.01em; }
+  h3 { font-size: 18px; margin: 28px 0 6px; }
+  h2 .anchor, h3 .anchor { margin-left: 8px; color: var(--text-2); text-decoration: none; opacity: 0; font-weight: 400; }
+  h2:hover .anchor, h3:hover .anchor { opacity: 1; }
+  p, li { color: var(--text-2); }
+  b, strong { color: var(--text); font-weight: 600; }
+  h3 + p { margin-top: 0; }
+  code { font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--panel-2); border-radius: 5px; padding: 1px 5px; color: var(--text); }
+  .lead { font-size: 18px; color: var(--text); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin: 20px 0; }
+  .card p { margin: 0; color: var(--text); }
+  .card p + p { margin-top: 8px; }
+  .tip { border-left: 4px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--panel)); }
+  .cta { display: inline-block; background: var(--accent); color: var(--accent-ink); font-weight: 600; text-decoration: none; padding: 9px 18px; border-radius: 999px; margin: 4px 8px 4px 0; }
+  .cta.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  ol.steps { padding-left: 22px; }
+  ol.steps li { margin: 6px 0; }
+  kbd { background: var(--panel-2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0 6px; font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); }
+  .ui { color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; white-space: nowrap; font-size: 15px; }
+  h2 .ui { font-size: 13px; font-weight: 600; vertical-align: middle; }
+  .tbl { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--text); background: var(--panel); font-weight: 600; }
+  td { color: var(--text-2); }
+  tr:nth-child(odd) td { background: color-mix(in srgb, var(--panel) 35%, transparent); }
+  tr:last-child td { border-bottom: 0; }
+  td.c, th.c { text-align: center; white-space: nowrap; }
+  .y { color: var(--ok); } .n { color: var(--text-2); opacity: .6; } .s { color: var(--warn); }
+  figure { margin: 18px 0; }
+  figure video { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); background: #000; }
+  figure img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); }
+  figure.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  figcaption { font-size: 14px; color: var(--text-2); margin-top: 6px; grid-column: 1 / -1; }
+  .note { font-size: 14px; }
+  .pagefoot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 14px; color: var(--text-2); }
+  .pagefoot a { text-decoration: none; }
+  form { display: grid; gap: 14px; }
+  label { display: grid; gap: 6px; color: var(--text); font-size: 15px; font-weight: 500; }
+  label span { color: var(--text-2); font-weight: 400; font-size: 14px; }
+  form input, select, textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100%; }
+  textarea { min-height: 120px; resize: vertical; }
+  form input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  form select { min-width: 0; max-width: 100%; text-overflow: ellipsis; }   /* sin el ancho de la opción más larga (móvil) */
+  @media (max-width: 560px) { .row2, figure.duo { grid-template-columns: 1fr; } h1 { font-size: 28px; } }
+  button[type=submit] { font: inherit; font-weight: 600; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 999px; padding: 11px 22px; cursor: pointer; justify-self: start; }
+  .hp { position: absolute; left: -9999px; }
+  .sent { display: none; border-left: 4px solid var(--ok); }
+  .sent.show { display: block; }
+  section.hide { display: none; }
+  mark { background: color-mix(in srgb, var(--accent) 30%, transparent); color: inherit; border-radius: 3px; }
+  /* Con JavaScript se muestra solo un idioma; sin él, los dos */
+  .js [data-l="es"] { display: none; }
+  .js.es [data-l="es"] { display: revert; }
+  .js.es [data-l="en"] { display: none; }
+  .js .side nav[data-l] { display: flex; } .js:not(.es) .side nav[data-l="es"], .js.es .side nav[data-l="en"] { display: none; }
+</style>
+<script>
+  // Español en /es/guia (o con #es…): un idioma a la vez, con su título, idioma y dirección canónica
+  (function () {
+    const r = document.documentElement; r.classList.add('js');
+    try { const t = localStorage.getItem('guide-theme'); if (t === 'light' || t === 'dark') r.dataset.theme = t; } catch {}
+    // también si se llega desde la web en español (el pie de la portada enlaza a /guide en los dos idiomas)
+    let fromEs = false; try { const u = new URL(document.referrer); fromEs = u.origin === location.origin && /^\/es(\/|$)/.test(u.pathname) && !/^\/es\/guia/.test(location.pathname); } catch {}
+    if (!(/^\/es\//.test(location.pathname) || location.hash === '#es' || location.hash.startsWith('#es-') || fromEs)) return;
+    r.classList.add('es'); r.lang = 'es';
+    document.title = 'Guía · FPV DVR Enhancer';
+    document.querySelector('link[rel=canonical]').href = 'https://fpv-dvr-enhancer.com/es/guia';
+    document.querySelector('meta[name=description]').content = 'Cómo usar FPV DVR Enhancer: limpiar el DVR analógico, editar vídeo digital de DJI, mejores momentos, cámara lenta, minimapa GPS y vuelo 3D desde el OSD, consejos para exportar y uso sin conexión.';
+  })();
+</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="bar">
+  <button class="iconbtn menu" id="menuBtn" aria-label="Menu" aria-controls="side" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="/"><img src="/favicon.svg" alt="" width="22" height="22"><span>FPV DVR Enhancer</span><span class="tag" data-l="en">Guide</span><span class="tag" data-l="es">Guía</span></a>
+  <label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search" aria-label="Search the guide" autocomplete="off"><kbd>/</kbd></label>
+  <div class="barright">
+    <a class="reportlink" href="#report" data-l="en" aria-label="Report a bug or send a video"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Report a bug</span></a><a class="reportlink" href="#es-report" data-l="es" aria-label="Avisar de un fallo o mandar un vídeo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Avisar de un fallo</span></a>
+    <a class="applink" href="/app" data-l="en">Open the editor</a><a class="applink" href="/es/app" data-l="es">Abrir el editor</a>
+    <nav class="lang" aria-label="Language"><a href="/guide" data-to="en">EN</a><a href="/es/guia" data-to="es">ES</a></nav>
+    <button class="iconbtn" id="themeBtn" aria-label="Light or dark"><svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="scrim" id="scrim"></div>
+<div class="layout">
+<aside class="side" id="side">
+  <nav data-l="en" aria-label="Guide">
+    <a class="intro" href="#top">Introduction</a>
+    <p class="grp">Getting started</p>
+    <a href="#needs">What you need</a>
+    <a href="#start">Get started in one minute</a>
+    <a href="#source">Analog or digital?</a>
+    <a href="#features">What it can do</a>
+    <a href="#tested">Tested goggles and cameras</a>
+    <p class="grp">Editing</p>
+    <a href="#timeline">Timeline: sections and speed</a>
+    <a href="#moments">Best moments</a>
+    <a href="#format">Formats, text and logo</a>
+    <p class="grp">Add to the video</p>
+    <a href="#map">GPS minimap, 3D and altitude</a>
+    <a href="#camera">Use your camera video</a>
+    <a href="#pilot">Pilot camera</a>
+    <a href="#audio">Audio</a>
+    <p class="grp">Export and more</p>
+    <a href="#export">Export and speed</a>
+    <a href="#graphics">Export only the graphics</a>
+    <a href="#offline">Offline use</a>
+    <a href="#next">What's coming</a>
+    <p class="grp">Help</p>
+    <a href="#report">Report a bug or request a feature</a>
+  </nav>
+  <nav data-l="es" aria-label="Guía">
+    <a class="intro" href="#es">Introducción</a>
+    <p class="grp">Primeros pasos</p>
+    <a href="#es-needs">Qué necesitas</a>
+    <a href="#es-start">Empezar en un minuto</a>
+    <a href="#es-source">¿Analógico o digital?</a>
+    <a href="#es-features">Qué puede hacer</a>
+    <a href="#es-tested">Gafas y cámaras probadas</a>
+    <p class="grp">Editar</p>
+    <a href="#es-timeline">Línea de tiempo: tramos y velocidad</a>
+    <a href="#es-moments">Mejores momentos</a>
+    <a href="#es-format">Formatos, texto y logo</a>
+    <p class="grp">Añadir al vídeo</p>
+    <a href="#es-map">Minimapa GPS, 3D y altitud</a>
+    <a href="#es-camera">Usar el vídeo de tu cámara</a>
+    <a href="#es-pilot">Cámara del piloto</a>
+    <a href="#es-audio">Audio</a>
+    <p class="grp">Exportar y más</p>
+    <a href="#es-export">Exportar y velocidad</a>
+    <a href="#es-graphics">Exportar solo los gráficos</a>
+    <a href="#es-offline">Sin conexión</a>
+    <a href="#es-next">Lo que viene</a>
+    <p class="grp">Ayuda</p>
+    <a href="#es-report">Avisar de un fallo o pedir una función</a>
+  </nav>
+  <p class="noresult" id="noresult" hidden><span data-l="en">No results</span><span data-l="es">Sin resultados</span></p>
+</aside>
+<main id="content">
+
+<!-- =============================== ENGLISH =============================== -->
+<div data-l="en" lang="en" id="top">
+
+  <h1>How to use FPV DVR Enhancer</h1>
+  <p class="lead">Open the video your goggles recorded, pick a few settings, export. This page explains every tool, what it needs and how to get the most out of it.</p>
+  <p><a class="cta" href="/app">Open the editor</a><a class="cta ghost" href="https://apps.apple.com/app/id6837929910" target="_blank" rel="noopener">iPhone &amp; iPad app</a></p>
+
+  <div class="card">
+    <p><b>Free for the community.</b> The website does everything and costs nothing: no sign-up, no watermark. All the processing runs in your browser, so your videos never leave your device.</p>
+    <p>The iPhone and iPad app (<b>FPV DVR Enhancer Pro</b>) is the same tool as a native app. Buy it if you want to support the project, or if you want to use it fully offline at the flying field.</p>
+  </div>
+
+
+  <h2 id="needs">What you need: browsers and devices</h2>
+  <p>Everything runs on your device, using its graphics chip to clean and re-encode every frame. A good browser and a reasonably modern machine make the difference between a smooth preview and a slow one.</p>
+  <div class="tbl"><table>
+    <tr><th>Browser</th><th>Computer</th><th>Phone and tablet</th></tr>
+    <tr><td><b>Chrome</b> or <b>Edge</b></td><td><b>Recommended: the safe bet.</b> Most of our testing is done in Chrome. Everything works and export is fastest (Windows, Mac, Linux).</td><td>Works on Android. Speed depends a lot on the device (see below).</td></tr>
+    <tr><td><b>Safari</b></td><td>Works on a recent macOS.</td><td>Works on iPhone and iPad, but <a href="https://apps.apple.com/app/id6837929910" target="_blank" rel="noopener">the app</a> is faster and works offline.</td></tr>
+    <tr><td><b>Firefox</b></td><td colspan="2">Not supported yet: older versions show a notice and newer ones can fail when opening or exporting some videos. Use Chrome or Edge for now; support is on the way.</td></tr>
+    <tr><td>Opera, Brave, Samsung Internet</td><td colspan="2">Built on Chrome, so they should work, but they're less tested. If something fails, try Chrome.</td></tr>
+  </table></div>
+  <h3>What runs it well</h3>
+  <ul>
+    <li><b>A computer from the last few years</b>: any Mac with Apple Silicon (M1 or newer), or a Windows / Linux PC with recent graphics (Intel Iris Xe or newer, or any AMD or NVIDIA card). <b>8 GB of memory</b> or more.</li>
+    <li><b>An up-to-date browser.</b> Video export uses recent browser features.</li>
+    <li><b>On iPhone and iPad</b>, the <a href="https://apps.apple.com/app/id6837929910" target="_blank" rel="noopener">app</a> is the best option.</li>
+    <li><b>On Android</b>, a recent mid-range or high-end phone or tablet. <b>Budget tablets and phones</b> (for example, the Galaxy Tab A8) are very slow and the export can get stuck: try a short section at <b>720p</b> and <b>30 fps</b>, or use a computer.</li>
+  </ul>
+  <div class="card tip">
+    <p><b>Doesn't work in your browser?</b> Try Chrome on a computer: it's where the tool is tested most. On iPhone or iPad, <a href="https://apps.apple.com/app/id6837929910" target="_blank" rel="noopener"><b>get the app</b></a>: it's the same tool as a native app, faster, it works offline, and buying it supports the project. There's no Android app yet.</p>
+    <p>Still failing? <a href="#report">Tell us</a> your device and browser so we can fix it.</p>
+  </div>
+
+  <h2 id="start">Get started in one minute</h2>
+  <ol class="steps">
+    <li><b>Get the video out of your goggles.</b> Take the microSD card out of the goggles and copy the file to your computer or phone with a card reader (USB-C readers work with phones and iPads). Files are usually MP4, MOV, TS or AVI.</li>
+    <li><b>Open it.</b> On the website, press <span class="ui">Choose file</span> or drag the video onto the page. In the app, pick it from Photos or Files.</li>
+    <li><b>Check the preview.</b> The tool detects analog or digital and picks the settings for you. Use <span class="ui">Compare</span> (key <kbd>C</kbd>) to see before / after. In the app, press and hold the video.</li>
+    <li><b>Trim</b> with the <span class="ui">Start</span> and <span class="ui">End</span> handles on the timeline.</li>
+    <li><b>Export.</b> Press <span class="ui">Export</span> and keep the page or the app open until it finishes.</li>
+  </ol>
+  <div class="card tip"><p><b>Best on a computer with Chrome or Edge.</b> Phones work too, but they're slower. See <a href="#needs">what you need</a>.</p></div>
+
+  <h2 id="source">Analog or digital?</h2>
+  <p>At the top of the <b>Image</b> tab you choose the <b>Source</b>. It's picked automatically when you open a video, but you can change it.</p>
+  <div class="tbl"><table>
+    <tr><th>Source</th><th>For</th><th>What it does</th></tr>
+    <tr><td><b>Analog</b></td><td>Analog goggle DVRs (HDZero BoxPro, Fat Shark, Skyzone, DJI Goggles 2 with the analog module, cheap AVI DVRs…)</td><td>Cleans and repairs: snow, broken frames, rainbows, wobble. Then color and style.</td></tr>
+    <tr><td><b>Digital</b></td><td>DVRs from DJI goggles (with O4, O4 Pro, O3… cameras) and Walksnail</td><td>No cleaning (the image is already clean). Color, style and effects such as the ND filter.</td></tr>
+    <tr><td><b>No changes</b></td><td>Any video you only want to trim, reformat or add things to</td><td>The image is not touched. Formats, pilot camera, text, stickers, map and audio still work. Trimming is almost instant.</td></tr>
+  </table></div>
+  <p>With <b>Analog</b> you also choose the <b>Signal</b>: <b>Light</b> (good signal), <b>Normal</b> (some snow) or <b>Bad</b> (lots of snow). The tool analyses the whole flight when you open it and picks one for you; the bar under the video shows <span class="y">good</span>, <span class="s">doubtful</span> and <span style="color:#e5534b">broken</span> parts, and <span class="ui">◀ glitch</span> / <span class="ui">glitch ▶</span> jump between them.</p>
+  <p>Then pick a <b>Style</b>: <b>Natural</b> (clean and faithful), <b>Vivid</b> (for social media) or <b>Retro</b> (analog look), and its strength. Everything else is in <span class="ui">Advanced settings</span>; you can save your own combination in <span class="ui">My presets</span>.</p>
+
+  <h3 id="source-effects">Digital effects</h3>
+  <p>With <b>Digital</b> there's nothing to clean, so you get effects instead (Image tab → <b>Effects</b>):</p>
+  <ul>
+    <li><b>ND filter:</b> motion blur, as if you had flown with an ND filter on the camera. It makes fast flying look smoother and more cinematic. <b>50 %</b> matches cinema's 180° shutter. The OSD, the numbers that change and the edges stay sharp. Exporting takes longer with it (about 2–3× on a computer).</li>
+    <li><b>Highlight glow:</b> <b>Mist</b>, like a diffusion filter (soft white glow), or <b>Halation</b>, like CineStill film (a reddish halo around strong lights). The OSD doesn't glow.</li>
+    <li><b>Reduce grain:</b> for low-light videos; combines frames following the motion, so detail is kept.</li>
+    <li><b>Fix fisheye</b> (Format tab → Lens): straightens the lines of very wide lenses, like the DJI O4 camera.</li>
+  </ul>
+<figure><video src="/img/guia/nd.mp4" poster="/img/guia/nd.jpg" autoplay muted loop playsinline preload="metadata" width="1290" height="360" aria-label="Side by side: the same DJI clip without ND and with the ND filter at 100 %"></video><figcaption>The same 8 s of a DJI flight exported with the tool. <b>Left:</b> no ND. <b>Right:</b> ND filter at 100 %, the maximum: the ground passing close gets strong motion blur while the OSD stays sharp. The default, 50 %, is softer and closer to a real ND.</figcaption></figure>
+
+  <h2 id="features">What it can do</h2>
+  <p class="note"><span class="y">●</span> available · <span class="n">—</span> doesn't apply. The website and the app have the same features; the only differences are in <a href="#export">export</a> (the app goes up to 1440p and picks the quality for you).</p>
+  <div class="tbl"><table>
+    <tr><th>Feature</th><th class="c">Analog</th><th class="c">Digital</th><th class="c">Web</th><th class="c">App</th></tr>
+    <tr><td><b>Snow removal</b>: each frame is combined with the previous ones, following the motion</td><td class="c y">●</td><td class="c n">—</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Broken frames repaired</b>: interference bands, color flashes and dropped frames are rebuilt</td><td class="c y">●</td><td class="c n">—</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Anti-rainbow</b>, no vertical wobble, sharp readable OSD</td><td class="c y">●</td><td class="c n">—</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Black bars and aspect</b>: crops the bars and un-stretches 16:9 cameras</td><td class="c y">●</td><td class="c n">—</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>AVI files</b> from cheap DVRs (MJPEG)</td><td class="c y">●</td><td class="c n">—</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Automatic levels and color</b>, styles Natural / Vivid / Retro</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>ND filter effect</b>: cinematic motion blur, OSD stays sharp</td><td class="c n">—</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Highlight glow</b>: Mist (diffusion filter) or Halation (CineStill)</td><td class="c n">—</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Fisheye correction</b> (DJI O4 camera) and <b>Reduce grain</b> (low light)</td><td class="c n">—</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Sections, slow motion, speed ramps, hyperlapse</b></td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Best moments</b> marked on the timeline</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>GPS minimap, 3D flight and altitude profile</b> (beta), read from the OSD (the profile is website-only for now)</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Pilot camera</b>: stacked or picture-in-picture, synced</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Formats</b>: 16:9, 4:3, 2K, vertical 9:16 and 4:5, blurred background</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Text, stickers, your logo or avatar</b></td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Audio cleaning</b> (beta): goggle hum, clicks, volume for social media</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Fast export</b>: trim without re-encoding, 720p and 30 fps options</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td></tr>
+  </table></div>
+  <p class="note">The tool is made for what <b>the goggles</b> record (the DVR). It also opens camera footage, even 4K, if your device is powerful enough.</p>
+
+  <h2 id="tested">Tested goggles and cameras</h2>
+  <div class="tbl"><table>
+    <tr><th>Goggles or camera</th><th>Type</th><th>DVR file</th></tr>
+    <tr><td>HDZero BoxPro</td><td>Analog</td><td>TS, 720p 60 fps</td></tr>
+    <tr><td>DJI Goggles 2 with analog module</td><td>Analog</td><td>AVI, 480p ~30 fps</td></tr>
+    <tr><td>Fat Shark HDO</td><td>Analog</td><td>AVI, 480p ~25 fps</td></tr>
+    <tr><td>DJI O4 (wide lens) and O4 Pro cameras, recorded in DJI goggles</td><td>Digital</td><td>MP4 / MOV, 1080p</td></tr>
+  </table></div>
+  <p>The engine adapts to what it measures (lines and frames per second), not to the brand, so other goggles usually work. <b>Different goggles or camera?</b> Send us a 30–60 s clip through the <a href="#report">form</a>; it helps a lot.</p>
+
+  <h2 id="timeline">Timeline: trim, sections and speed</h2>
+  <p>The timeline is where you edit: you can keep several parts of the flight, give each one its own speed, and export them joined into a single video.</p>
+  <figure><img src="/img/guia/tramos.png" alt="Timeline with six sections: two at normal speed, one at 200 %, one at 150 %, one at 75 % and one at 25 %" loading="lazy"><figcaption>Six sections of one flight. Section 2 is selected (orange, with handles); sections 3–6 are striped because they play at another speed (200 %, 150 %, 75 %, 25 %). The ▲ are best moments. “Section 2/6 · total 2:54.26” is the length of the final video.</figcaption></figure>
+
+  <h3>Reading the timeline</h3>
+  <ul>
+    <li><b>Each block is a section</b>, numbered in order. If it has another speed, the speed appears next to the number (<i>3 · 200 %</i>) and the block is <b>striped</b>.</li>
+    <li>The <b>selected section</b> has an orange outline with handles at both ends. <span class="ui">Start</span> and <span class="ui">End</span> below show its exact times.</li>
+    <li>In the middle: which section is selected and the <b>total</b> length of the video you'll export, with the speeds already applied.</li>
+    <li>Parts of the flight <b>outside the sections</b> (the dark gaps) are left out of the export.</li>
+    <li>With <b>Analog</b>, a colored strip under the sections shows the signal: <span class="s">yellow</span> doubtful, <span style="color:var(--bad)">red</span> broken (those frames get repaired). <span class="ui">◀ glitch</span> / <span class="ui">glitch ▶</span> jump between bad parts.</li>
+  </ul>
+
+  <div class="card"><p><b>In the iPhone / iPad app</b> the timeline works the same, with buttons under it: the speed (<span class="ui">100 %</span>), <span class="ui">✂ Section</span>, <span class="ui">▼</span> for best moments (all at once) and the bin to delete the selected section. Tap a section to select it and drag its ends.</p></div>
+
+  <h3>Trim</h3>
+  <p>With a single section, trimming is just dragging its ends. On a computer, <kbd>←</kbd> / <kbd>→</kbd> move one frame and <kbd>Space</kbd> plays or pauses.</p>
+
+  <h3>Sections: keep several parts</h3>
+  <ol class="steps">
+    <li>Move the playhead to a part of the flight <b>outside</b> your sections and press <span class="ui">✂ Section</span> (key <kbd>N</kbd>). A new section of up to 5 s is created there.</li>
+    <li>Drag its ends to adjust it. Click any section to select it.</li>
+    <li>Press <span class="ui">✂ Section</span> <b>inside</b> a section to split it in two at the playhead. That's how you give part of a section another speed.</li>
+    <li><span class="ui">× Section</span> removes the selected section.</li>
+  </ol>
+  <p>All the sections are exported <b>one after the other</b>, in timeline order, as a single video.</p>
+
+  <h3>Speed: slow motion, faster and hyperlapse</h3>
+  <p>Select a section and choose its <span class="ui">Speed</span>:</p>
+  <div class="tbl"><table>
+    <tr><th>Speed</th><th>Effect</th><th>Good for</th></tr>
+    <tr><td><b>25 %, 50 %, 75 %</b></td><td><b>Slow motion.</b> The missing in-between frames are created by following the motion, so it stays smooth even from a 60 fps DVR.</td><td>Gaps, proximity, a dive down a building, a trick</td></tr>
+    <tr><td><b>100 %</b></td><td>Normal speed (with sound).</td><td>Everything else</td></tr>
+    <tr><td><b>125 %, 150 %, 200 %</b></td><td><b>Faster.</b></td><td>Getting to the good part without cutting it out</td></tr>
+    <tr><td><b>400 %, 800 %</b></td><td><b>Hyperlapse.</b> Instead of skipping frames, it averages all the frames in each interval: a smooth speed trail with no jumps, while the OSD stays sharp.</td><td>Long cruises, climbing to altitude, a long-range flight in a few seconds</td></tr>
+  </table></div>
+  <figure><video src="/img/guia/hyperlapse.mp4" poster="/img/guia/hyperlapse.jpg" autoplay muted loop playsinline preload="metadata" width="1290" height="360" aria-label="Side by side: normal speed and the 800 % hyperlapse"></video><figcaption>The same moment of a DJI flight, a descent close over the mountain. <b>Left:</b> normal speed (100 %). <b>Right:</b> 800 % hyperlapse: in the same 5 s it covers 38 s of flight, and the frames are averaged, so it stays smooth, with speed trails, and the OSD stays readable.</figcaption></figure>
+  <ul>
+    <li><b>No jumps in speed.</b> A section at another speed eases in from normal speed and back out (about 0.8 s). Two sections touching each other blend from one speed to the other (about 0.3 s on each side of the cut), without going back to normal in between.</li>
+    <li><b>Sound:</b> sections at another speed (and their ramps) are exported silent; normal-speed sections keep the sound.</li>
+    <li>Slow motion takes longer to export (it creates new frames). On the website it needs <b>Chrome or Edge</b>: other browsers export in real time and the video comes out at normal speed.</li>
+  </ul>
+
+  <h3>Recipes</h3>
+  <div class="card"><p><b>Speed ramp through a gap or a close pass.</b> Pause just before the gap and press <span class="ui">✂ Section</span>; pause just after it and press it again. Set the middle section to <b>25 %</b>. The quad slows into the gap and speeds back up on the other side.</p></div>
+  <figure><video src="/img/guia/slowmo.mp4" poster="/img/guia/slowmo.jpg" autoplay muted loop playsinline preload="metadata" width="960" height="532" aria-label="Speed ramp: a low pass over rowing boats goes from normal speed to 25 % slow motion and back"></video><figcaption>Exported with the tool from a DJI flight: three touching sections at 100 %, 25 % and 100 %. The 2 s over the boats become about 6 s of smooth slow motion, and the speed changes gradually, with no jumps.</figcaption></figure>
+  <div class="card"><p><b>Short version of a long flight.</b> Take-off at 100 %, the cruise to the spot at <b>800 %</b> (hyperlapse), the best lines at 100 % with one trick at <b>50 %</b>, and the way back left out.</p></div>
+  <div class="card"><p><b>Highlight reel in one minute.</b> Press <span class="ui">▲ Moments</span>, put the best one at 50 %, choose 9:16 in Format and export.</p></div>
+
+  <h2 id="moments">Best moments</h2>
+  <p>Finding the good parts of a 5-minute flight takes time. The tool does a first pass for you: when you open a video it marks the most interesting moments on the timeline with a <b>▲</b>.</p>
+  <figure><img src="/img/guia/momentos.png" alt="Timeline in Moments mode: five 4-second sections, one at each ▲ mark, with the analog signal strip below" loading="lazy"><figcaption><span class="ui">▲ Moments</span> is on: five sections of 4 s, one at each moment (“Section 1/5 · total 0:20.00”). Below, the analog signal strip.</figcaption></figure>
+  <h3>How to use it</h3>
+  <ul>
+    <li><b>See why it was picked:</b> hover over a ▲ (or tap it on a phone), e.g. <i>“Speed (92 km/h) · 1:23.5”</i>, <i>“Tight turn”</i>, <i>“Dive”</i> or <i>“Lots of motion”</i>.</li>
+    <li><b>Keep one:</b> click a ▲ to create a ~4 s section around it, starting a little before the peak. Then adjust it like any section.</li>
+    <li><b>Keep all of them:</b> press <span class="ui">▲ Moments</span> (<span class="ui">▼</span> in the app). You get one section per moment, a ready-made highlight reel. Adjust them, give some slow motion, delete the ones you don't like, export.</li>
+    <li><b>Go back:</b> press <span class="ui">▲ Moments</span> again and your own sections come back as they were.</li>
+  </ul>
+  <h3>How it picks them</h3>
+  <p>Every half second the flight gets an “interest” score from what the tool knows about the video:</p>
+  <ul>
+    <li><b>Motion of the image</b> (always, analog and digital): how much each frame changes from the previous one, compared with what's normal <i>for that video</i>. A calm cruise scores low; a fast low pass or a flip scores high.</li>
+    <li><b>With the GPS position in the OSD</b> (see <a href="#map">the map</a>), it also knows the real flight: <b>speed</b>, <b>tight turns</b> (how hard the quad pulls sideways: speed × turn rate) and <b>dives</b> (how fast the altitude drops, when the OSD shows ALT).</li>
+  </ul>
+  <p>Then it keeps the <b>5 highest peaks</b>, at least <b>8 seconds apart</b> so they aren't all the same move. Each section lasts about 4 s and starts <b>before</b> the peak, because the entry into a move is part of the shot. Time on the ground (before take-off or after landing) doesn't count.</p>
+  <div class="card tip"><p><b>Tip:</b> with the GPS position on the OSD the moments are much better, because it knows the real speed and turns, not just how much the image moves.</p></div>
+
+  <h2 id="map">GPS minimap and 3D flight <span class="ui">beta</span></h2>
+  <p>If your OSD shows the GPS position, the tool reads it from the video itself, with no telemetry files, and can add a <b>round minimap</b> with your route over the terrain, or your <b>flight in 3D</b>, like a flight game.</p>
+  <figure class="duo">
+    <img src="/img/landing/mapa-minimapa.jpg" alt="Round minimap in a corner of the FPV video" loading="lazy">
+    <img src="/img/landing/mapa-3d.jpg" alt="3D flight view stacked under the FPV video" loading="lazy">
+    <figcaption>Minimap in a corner (left) and 3D flight stacked under the DVR (right).</figcaption>
+  </figure>
+  <h3>What you need</h3>
+  <ol class="steps">
+    <li>A <b>GPS on the quad</b> with a fix (6 satellites or more) before arming.</li>
+    <li>In <b>Betaflight</b>, OSD tab: enable <b>“GPS latitude”</b> and <b>“GPS longitude”</b>.
+      <ul>
+        <li><b>DJI goggles:</b> the default format works (LAT/LON with decimals).</li>
+        <li><b>Analog:</b> for now, choose <b>“Using Open Location Code”</b> (a Plus Code, something like <code>8FH4H597+WFR</code>).</li>
+      </ul></li>
+    <li>Record the DVR in the goggles, with the OSD.</li>
+  </ol>
+  <figure><img src="/img/mapa/betaflight-plus-code.png" alt="Betaflight OSD tab with the GPS latitude element set to Using Open Location Code" loading="lazy"><figcaption>Betaflight, OSD tab: the GPS position as a Plus Code for analog.</figcaption></figure>
+  <h3>How to add it</h3>
+  <p>While the tool analyses the video it looks for the position. When it finds it, go to the <b>GPS</b> tab → <b>Minimap</b>, <b>Altitude profile</b>, <b>Speedometer</b> or <b>3D flight</b>.</p>
+  <ul>
+    <li><b>Minimap:</b> size, zoom (mouse wheel over the map), corner (<b>Auto</b> picks the one that covers the least OSD, or drag it), <b>North up</b> or rotating with the quad's heading, and <b>Terrain</b>.</li>
+    <li><b>3D flight:</b> camera <b>Chase</b>, <b>High</b> or <b>Top-down</b>; <b>Stacked</b> under the video or as a <b>picture-in-picture</b>. With DJI goggles the quad flies at the altitude (ALT) the OSD shows.</li>
+    <li><b>Speedometer:</b> the GPS speed on a dial, with the top speed of the flight. Drag it anywhere.</li>
+  </ul>
+  <h3 id="map-profile">Altitude profile <span class="ui">beta</span></h3>
+  <p>A third piece, next to the minimap: <b>GPS</b> tab → <b>Altitude profile</b>. It draws the terrain under your route and the quad's height along the whole flight. The part already flown turns orange and a dot moves with the video. On top: the current altitude, the <b>highest point</b> (⤒) and the <b>total climb</b> (↗, adding up every climb of more than 3 m).</p>
+  <figure><img src="/img/guia/altitud.jpg" alt="DJI DVR with the round minimap and the altitude profile below, showing 2560 m, highest point 2779 m and +1314 m of climb" loading="lazy"><figcaption>A DJI flight in the Dolomites with the minimap and the altitude profile under the video.</figcaption></figure>
+  <ul>
+    <li>Drag it anywhere on the video; change its size with <b>Profile size</b> or the mouse wheel over it.</li>
+    <li>The quad's height is the take-off altitude plus the <b>ALT</b> shown in the OSD, if your OSD has it; otherwise it follows the terrain.</li>
+    <li>For now it's on the website; it will come to the iPhone/iPad app.</li>
+  </ul>
+  <p class="note">Terrain (shading, elevation colors, contour lines) uses open elevation data (AWS Terrain Tiles / Mapzen), downloaded for the area of your flight. Only the area is downloaded; your video never leaves your device. Without a connection you get a grid.</p>
+
+  <h2 id="camera">Use your camera video (O4 Pro, GoPro…) <span class="ui">beta</span></h2>
+  <p>Did you also record with the quad's camera? Its image is much better than the goggles DVR, but it has no OSD, so there is no GPS in it. The tool keeps reading the GPS from the <b>goggles DVR</b> and puts the minimap, altitude profile, speedometer and 3D flight <b>on top of the camera footage</b>.</p>
+  <ol class="steps">
+    <li>Open the <b>goggles DVR</b> of the flight (the one with the GPS in the OSD) and wait until it finds the GPS.</li>
+    <li>At the top of the <b>Image</b> tab → <span class="ui">Camera video</span> → <b>Choose the camera video…</b> and choose the camera file of the <b>same flight</b>.</li>
+    <li>The camera video replaces the image. The source switches to <b>Digital</b> and the audio is the camera's.</li>
+    <li>It <b>syncs by itself</b>, comparing the movement in both videos (a minute or two for a 4-minute 4K clip). The timeline shows a second track, <span class="ui">GPS · goggles +0.3 s</span>.</li>
+    <li>If the minimap or the speed runs ahead or behind the image, <b>drag the GPS bar</b> on the timeline until they match.</li>
+  </ol>
+  <ul>
+    <li>Then edit as usual: sections, speed, style, formats, and export the finished video, or <a href="#graphics">only the graphics</a>.</li>
+    <li>For now the GPS always comes from the goggles DVR (not from the GoPro's own GPS). To go back to the DVR, open it again.</li>
+    <li>For now it's on the website; it will come to the iPhone/iPad app.</li>
+  </ul>
+
+  <h2 id="pilot">Pilot camera</h2>
+  <p>Add the video of the pilot (filmed from the ground) next to the DVR: <b>Format</b> tab → <span class="ui">Pilot camera</span> → <b>Choose video…</b>.</p>
+  <ul>
+    <li><b>Stacked</b> (one above the other, great for vertical) or <b>Picture-in-picture</b> in a corner, with size, rounding and soft edge.</li>
+    <li><b>Sync:</b> pause on a moment you can recognise in the DVR (take-off, a flip…) and move <b>Pilot moment</b> until you see the same instant. Fine-tune with the ±1 frame buttons, or drag the pilot clip on the timeline.</li>
+    <li><b>Trim the pilot video</b> if it's longer than the flight.</li>
+  </ul>
+
+  <h2 id="format">Formats, text and logo</h2>
+  <ul>
+    <li><b>Format</b> tab → <b>Output</b>: Original, 16:9, 4:3, or vertical <b>9:16</b> (Reels, TikTok, Shorts) and <b>4:5</b> (Instagram feed). The size (720p, 1080p, or 2K with videos above 1080p) is chosen in <b>Export</b>.</li>
+    <li><b>Framing:</b> <b>Fill</b> crops the sides; <b>Fit</b> keeps the whole image (and the OSD) and fills the space with a <b>blurred background</b>. Drag on the video to reframe, mouse wheel to zoom.</li>
+    <li><b>Lens:</b> <span class="ui">Fix fisheye</span> straightens the lines of very wide lenses (e.g. the DJI O4 camera).</li>
+    <li><b>Brand:</b> add your logo or avatar in a corner, with size, margin and white border.</li>
+    <li><b>Text and stickers:</b> title (top), caption (bottom), free text and stickers. Drag them on the preview to place them.</li>
+  </ul>
+  <figure class="duo">
+    <img src="/img/landing/horizontal.jpg" alt="Horizontal export" loading="lazy">
+    <img src="/img/landing/vertical.jpg" alt="Vertical 9:16 export with blurred background" loading="lazy">
+  </figure>
+
+  <h2 id="audio">Audio <span class="ui">beta</span></h2>
+  <ul>
+    <li><b>Source:</b> goggle audio, the pilot camera's audio (usually much better) or no audio.</li>
+    <li><b>Cleaning:</b> removes the goggles' constant hum and hiss, evens out the volume and sets the level for social media (−14 LUFS, like Instagram, TikTok and YouTube).</li>
+    <li>Press the speaker in the player to listen to <b>Original</b> or <b>Processed</b>.</li>
+  </ul>
+
+  <h2 id="export">Export (and why it can be slow)</h2>
+  <p>Export decodes, processes and re-encodes every frame <b>on your device</b>, so the time depends on your computer, tablet or phone. A computer is fastest, then iPad, then phone.</p>
+  <ul>
+    <li><b>Resolution:</b> <b>720p</b> (fastest), <b>Normal</b> (1080p) or <b>Original</b> (above 1080p, e.g. 4K).</li>
+    <li><b>Frames per second:</b> the video's own, or <b>30 fps</b> (almost twice as fast).</li>
+    <li><b>Quality:</b> Social (20 Mbps), <b>High</b> (40 Mbps, a good middle ground) or Max (80 Mbps). Instagram, TikTok and YouTube compress again: the better it arrives, the better it looks.</li>
+  </ul>
+  <p><b>In the app</b> you choose <b>720p</b>, <b>1080p</b> or <b>1440p</b> and <b>30 fps · faster</b>; the quality follows the resolution. 4K videos open fine and are processed at 1080p. <b>Fast copy</b> (with <b>No changes</b>) trims without re-encoding, in seconds.</p>
+  <div class="card tip">
+    <p><b>Is it slow on your device?</b> Turn off the heavy effects first:</p>
+    <p>• <b>ND filter</b>: makes export about 2–3× longer on a computer (around 4× on an iPhone). It's the first thing to switch off.<br>• Slow motion, Reduce grain and 4K also take longer.<br>• Choose <b>720p</b> and <b>30 fps</b>.</p>
+    <p>With <b>No changes</b> the video is just trimmed without re-encoding: it takes seconds, at the original quality.</p>
+  </div>
+  <p>While exporting, keep the screen on and don't switch tabs or apps: if the screen locks, the export stops.</p>
+  <p><b>Phone or iPad getting warm?</b> When the device heats up, iOS slows the export down on purpose (the app tells you). It will finish; it just takes longer. Keep it out of the sun and, if you can, off the charger while it exports.</p>
+
+  <h2 id="graphics">Export only the graphics <span class="ui">beta</span></h2>
+  <p>Prefer to edit in your own editor? Export each graphic as its own video and lay it over your footage: <b>Export</b> tab → <span class="ui">Graphics only</span>.</p>
+  <ol class="steps">
+    <li>Choose the graphics: <b>Minimap</b>, <b>Profile</b>, <b>Speed</b> and/or <b>3D</b>.</li>
+    <li>Choose the format:
+      <ul>
+        <li><b>MP4 · any app:</b> each graphic fills its rectangle (the minimap comes out square). Works in any app; crop or mask it there.</li>
+        <li><b>Transparent MOV · editors:</b> no background, ready to place on top in DaVinci Resolve, Premiere or Final Cut. Finder or Explorer won't preview it (that's normal), and it's heavy: about 500 MB per minute for the minimap.</li>
+      </ul>
+      The 3D flight always comes out as MP4.</li>
+    <li>Press <b>Export graphics</b>. Chrome asks you for a folder; other browsers download the files one by one: <code>minimap</code>, <code>altitude</code>, <code>speedometer</code>, <code>3d-flight</code>.</li>
+  </ol>
+  <ul>
+    <li>Each file lasts as long as your export (trim and sections included), at 30 fps. In your editor, put them at <b>second 0</b>, over the video exported with the same sections.</li>
+    <li>Sections at another speed come out at 100 % in the graphics.</li>
+    <li>With <a href="#camera">your camera video</a> loaded, the graphics follow the camera's timing: put them over the camera clip trimmed the same way.</li>
+  </ul>
+
+  <h2 id="offline">Does it work offline?</h2>
+  <ul>
+    <li><b>iPhone and iPad app:</b> yes, completely, right at the flying field. Only the map's terrain needs a connection, once, to download the area.</li>
+    <li><b>Website:</b> in theory too, but you have to load it first :D. Once the page is open it keeps working without a connection; if you reload it offline, it won't load.</li>
+    <li>Either way, <b>your videos are never uploaded</b>: everything happens on your device.</li>
+  </ul>
+
+  <h2 id="next">What's coming</h2>
+  <ul>
+    <li><b>Live view on a tablet:</b> plug the goggles' HDMI output (e.g. HDZero) or a USB analog receiver into an iPad or Android tablet and watch the flight cleaned up, with the live minimap. For friends and spectators: the pilot keeps flying with the goggles.</li>
+    <li><b>Android app.</b></li>
+  </ul>
+  <h3>And inside the goggles, while flying?</h3>
+  <p>Yes and no. A minimap in the OSD would have to live in Betaflight, and a cleaning filter inside the goggles' firmware (e.g. HDZero). That depends on those projects, their licenses and, above all, on <b>latency</b>: in the goggles every millisecond counts, and nobody wants to lose the latency war. That's why we do it on the screen of whoever is watching.</p>
+
+  <h2 id="report">Report a bug or request a feature</h2>
+  <p class="tips"><b>A video helps the most.</b> Upload the <b>original file from the goggles or SD card</b> (not a re-export or a WhatsApp copy: they change the image) to Google Drive, WeTransfer or similar, paste the link below and tell us the minute where it fails. Large files are fine.</p>
+  <div class="card sent" id="sent-en"><p><b>Thanks!</b> Your message has been sent. If you left an email, we'll get back to you.</p></div>
+  <form name="feedback" method="POST" action="/guide?sent=1#report" data-netlify="true" netlify-honeypot="bot-field">
+    <input type="hidden" name="form-name" value="feedback">
+    <input type="hidden" name="lang" value="en">
+    <p class="hp"><label>Don't fill this in: <input name="bot-field"></label></p>
+    <label>What is it about?
+      <select name="kind" required>
+        <option value="bug">Something doesn't work</option>
+        <option value="gps">GPS / minimap not found (I'll share the video)</option>
+        <option value="feature">Idea or feature request</option>
+        <option value="goggles">My goggles aren't on the list (I'll share a clip)</option>
+        <option value="other">Something else</option>
+      </select>
+    </label>
+    <div class="row2">
+      <label>Where? <select name="platform"><option>Website</option><option>iPhone / iPad app</option></select></label>
+      <label>Goggles <span>(and analog / digital)</span><input name="goggles" placeholder="e.g. HDZero BoxPro, analog"></label>
+    </div>
+    <label>Device and browser <span>(for bugs)</span><input name="device" placeholder="e.g. MacBook Air M2, Chrome · iPhone 15"></label>
+    <label>Message<textarea name="message" required placeholder="What happened, what you expected, or your idea"></textarea></label>
+    <label>Link to a clip or screenshot <span>(optional: Google Drive, WeTransfer, YouTube…)</span><input name="clip" type="url" placeholder="https://"></label>
+    <label>Your email <span>(optional, only to reply to you)</span><input name="email" type="email" autocomplete="email"></label>
+    <button type="submit">Send</button>
+    <p class="note">We only use this to answer you and improve the tool. See the <a href="/privacy">privacy policy</a>.</p>
+  </form>
+</div>
+
+
+<!-- =============================== ESPAÑOL =============================== -->
+<div data-l="es" lang="es" id="es">
+
+  <h1>Cómo usar FPV DVR Enhancer</h1>
+  <p class="lead">Abre el vídeo que grabaron tus gafas, elige un par de ajustes y exporta. Aquí se explica cada herramienta, qué necesita y cómo sacarle partido.</p>
+  <p><a class="cta" href="/es/app">Abrir el editor</a><a class="cta ghost" href="https://apps.apple.com/app/id6837929910" target="_blank" rel="noopener">App de iPhone y iPad</a></p>
+
+  <div class="card">
+    <p><b>Gratis para la comunidad.</b> La web lo hace todo y no cuesta nada: sin registro y sin marca de agua. Todo se procesa en tu navegador, así que tus vídeos no salen de tu equipo.</p>
+    <p>La app de iPhone y iPad (<b>FPV DVR Enhancer Pro</b>) es la misma herramienta como app nativa. Cómprala si quieres apoyar el proyecto o usarla sin conexión en el campo de vuelo.</p>
+  </div>
+
+
+  <h2 id="es-needs">Qué necesitas: navegadores y equipos</h2>
+  <p>Todo se procesa en tu equipo, con su chip gráfico, que limpia y vuelve a codificar cada fotograma. Un buen navegador y un equipo razonablemente actual marcan la diferencia entre una vista previa fluida y una lenta.</p>
+  <div class="tbl"><table>
+    <tr><th>Navegador</th><th>Ordenador</th><th>Móvil y tableta</th></tr>
+    <tr><td><b>Chrome</b> o <b>Edge</b></td><td><b>Recomendado: lo más seguro.</b> La mayoría de las pruebas se hacen en Chrome. Funciona todo y exporta más rápido (Windows, Mac, Linux).</td><td>Funciona en Android. La velocidad depende mucho del aparato (mira abajo).</td></tr>
+    <tr><td><b>Safari</b></td><td>Funciona con un macOS reciente.</td><td>Funciona en iPhone y iPad, pero <a href="https://apps.apple.com/app/id6837929910" target="_blank" rel="noopener">la app</a> va más rápida y funciona sin conexión.</td></tr>
+    <tr><td><b>Firefox</b></td><td colspan="2">Aún no es compatible: las versiones antiguas muestran un aviso y las nuevas pueden fallar al abrir o exportar algunos vídeos. De momento usa Chrome o Edge; estamos en ello.</td></tr>
+    <tr><td>Opera, Brave, Samsung Internet</td><td colspan="2">Están hechos sobre Chrome, así que deberían funcionar, pero están menos probados. Si algo falla, prueba con Chrome.</td></tr>
+  </table></div>
+  <h3>Con qué va bien</h3>
+  <ul>
+    <li><b>Un ordenador de los últimos años</b>: cualquier Mac con Apple Silicon (M1 o posterior), o un PC con Windows / Linux y gráficos recientes (Intel Iris Xe o posterior, o cualquier tarjeta AMD o NVIDIA). <b>8 GB de memoria</b> o más.</li>
+    <li><b>El navegador actualizado.</b> La exportación usa funciones recientes del navegador.</li>
+    <li><b>En iPhone y iPad</b>, la mejor opción es la <a href="https://apps.apple.com/app/id6837929910" target="_blank" rel="noopener">app</a>.</li>
+    <li><b>En Android</b>, un móvil o tableta de gama media o alta reciente. <b>Las tabletas y móviles baratos</b> (por ejemplo, la Galaxy Tab A8) van muy lentos y la exportación puede quedarse atascada: prueba un tramo corto a <b>720p</b> y <b>30 fps</b>, o usa un ordenador.</li>
+  </ul>
+  <div class="card tip">
+    <p><b>¿No funciona en tu navegador?</b> Prueba con Chrome en un ordenador: es donde más se prueba la herramienta. En iPhone o iPad, <a href="https://apps.apple.com/app/id6837929910" target="_blank" rel="noopener"><b>hazte con la app</b></a>: es la misma herramienta como app nativa, más rápida, funciona sin conexión y al comprarla apoyas el proyecto. Todavía no hay app de Android.</p>
+    <p>¿Sigue fallando? <a href="#es-report">Cuéntanos</a> tu equipo y navegador para arreglarlo.</p>
+  </div>
+
+  <h2 id="es-start">Empezar en un minuto</h2>
+  <ol class="steps">
+    <li><b>Saca el vídeo de las gafas.</b> Quita la tarjeta microSD de las gafas y copia el archivo al ordenador o al móvil con un lector de tarjetas (los de USB-C sirven para móviles y iPad). Suelen ser MP4, MOV, TS o AVI.</li>
+    <li><b>Ábrelo.</b> En la web, pulsa <span class="ui">Elegir archivo</span> o arrastra el vídeo a la página. En la app, elígelo en Fotos o Archivos.</li>
+    <li><b>Mira la vista previa.</b> La herramienta detecta si es analógico o digital y elige los ajustes. Con <span class="ui">Comparar</span> (tecla <kbd>C</kbd>) ves antes / después. En la app, mantén pulsado el vídeo.</li>
+    <li><b>Recorta</b> con los tiradores <span class="ui">Inicio</span> y <span class="ui">Fin</span> de la línea de tiempo.</li>
+    <li><b>Exporta.</b> Pulsa <span class="ui">Exportar</span> y deja la página o la app abierta hasta que termine.</li>
+  </ol>
+  <div class="card tip"><p><b>Mejor en un ordenador con Chrome o Edge.</b> En el móvil también funciona, pero va más lento. Mira <a href="#es-needs">qué necesitas</a>.</p></div>
+
+  <h2 id="es-source">¿Analógico o digital?</h2>
+  <p>Arriba en la pestaña <b>Imagen</b> eliges la <b>Fuente</b>. Se elige sola al abrir el vídeo, pero puedes cambiarla.</p>
+  <div class="tbl"><table>
+    <tr><th>Fuente</th><th>Para</th><th>Qué hace</th></tr>
+    <tr><td><b>Analógico</b></td><td>DVR de gafas analógicas (HDZero BoxPro, Fat Shark, Skyzone, DJI Goggles 2 con módulo analógico, DVR baratos en AVI…)</td><td>Limpia y repara: nieve, fotogramas rotos, arcoíris, temblor. Después, color y estilo.</td></tr>
+    <tr><td><b>Digital</b></td><td>DVR de gafas DJI (con cámaras O4, O4 Pro, O3…) y Walksnail</td><td>Sin limpieza (la imagen ya llega limpia). Color, estilo y efectos como el filtro ND.</td></tr>
+    <tr><td><b>Sin cambios</b></td><td>Cualquier vídeo que solo quieras recortar, cambiar de formato o al que añadir cosas</td><td>La imagen no se toca. Formatos, cámara del piloto, texto, pegatinas, mapa y audio siguen funcionando. Recortar es casi instantáneo.</td></tr>
+  </table></div>
+  <p>Con <b>Analógico</b> eliges también la <b>Señal</b>: <b>Ligera</b> (buena señal), <b>Normal</b> (algo de nieve) o <b>Mala</b> (mucha nieve). Al abrir el vídeo se analiza todo el vuelo y se elige sola; la barra bajo el vídeo marca los tramos <span class="y">buenos</span>, <span class="s">dudosos</span> y <span style="color:#e5534b">rotos</span>, y <span class="ui">◀ fallo</span> / <span class="ui">fallo ▶</span> saltan entre ellos.</p>
+  <p>Luego elige un <b>Estilo</b>: <b>Natural</b> (limpio y fiel), <b>Vivo</b> (para redes) o <b>Retro</b> (aspecto analógico), y su intensidad. Lo demás está en <span class="ui">Ajustes avanzados</span>; puedes guardar tu combinación en <span class="ui">Mis presets</span>.</p>
+
+  <h3 id="es-source-effects">Efectos del modo Digital</h3>
+  <p>Con <b>Digital</b> no hay nada que limpiar, así que tienes efectos (pestaña Imagen → <b>Efectos</b>):</p>
+  <ul>
+    <li><b>Filtro ND:</b> desenfoque de movimiento, como si hubieras volado con un filtro ND en la cámara. El vuelo rápido se ve más fluido y de cine. El <b>50 %</b> equivale a la obturación de 180° del cine. El OSD, los números que cambian y los bordes siguen nítidos. Con él la exportación tarda más (unas 2–3 veces en un ordenador).</li>
+    <li><b>Brillo en las luces:</b> <b>Mist</b>, como un filtro de difusión (brillo suave y blanco), o <b>Halación</b>, como la película CineStill (halo rojizo alrededor de las luces fuertes). El OSD no brilla.</li>
+    <li><b>Reducir grano:</b> para vídeos con poca luz; combina fotogramas siguiendo el movimiento y conserva el detalle.</li>
+    <li><b>Corregir ojo de pez</b> (pestaña Formato → Lente): endereza las líneas de las lentes muy angulares, como la cámara DJI O4.</li>
+  </ul>
+<figure><video src="/img/guia/nd.mp4" poster="/img/guia/nd.jpg" autoplay muted loop playsinline preload="metadata" width="1290" height="360" aria-label="Lado a lado: el mismo clip de DJI sin ND y con el filtro ND al 100 %"></video><figcaption>Los mismos 8 s de un vuelo con DJI exportados con la herramienta. <b>Izquierda:</b> sin ND. <b>Derecha:</b> filtro ND al 100 %, el máximo: el suelo que pasa cerca se desenfoca mucho con el movimiento y el OSD sigue nítido. El valor por defecto, 50 %, es más suave y más parecido a un ND de verdad.</figcaption></figure>
+
+  <h2 id="es-features">Qué puede hacer</h2>
+  <p class="note"><span class="y">●</span> disponible · <span class="n">—</span> no aplica. La web y la app tienen las mismas funciones; solo cambia la <a href="#es-export">exportación</a> (la app llega a 1440p y elige la calidad por ti).</p>
+  <div class="tbl"><table>
+    <tr><th>Función</th><th class="c">Analógico</th><th class="c">Digital</th><th class="c">Web</th><th class="c">App</th></tr>
+    <tr><td><b>Adiós a la nieve</b>: cada fotograma se combina con los anteriores siguiendo el movimiento</td><td class="c y">●</td><td class="c n">—</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Fotogramas rotos reparados</b>: franjas de interferencia, destellos de color y fotogramas perdidos</td><td class="c y">●</td><td class="c n">—</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Anti-arcoíris</b>, sin temblor vertical, OSD nítido y legible</td><td class="c y">●</td><td class="c n">—</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Barras y proporción</b>: recorta las barras y corrige las cámaras 16:9</td><td class="c y">●</td><td class="c n">—</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Archivos AVI</b> de DVR baratos (MJPEG)</td><td class="c y">●</td><td class="c n">—</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Niveles y color automáticos</b>, estilos Natural / Vivo / Retro</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Efecto filtro ND</b>: desenfoque de movimiento de cine, el OSD sigue nítido</td><td class="c n">—</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Brillo en las luces</b>: Mist (filtro de difusión) o Halación (CineStill)</td><td class="c n">—</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Corregir ojo de pez</b> (cámara DJI O4) y <b>Reducir grano</b> (poca luz)</td><td class="c n">—</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Tramos, cámara lenta, rampas de velocidad, hyperlapse</b></td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Mejores momentos</b> marcados en la línea de tiempo</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Minimapa GPS, vuelo 3D y perfil de altitud</b> (beta), leídos del OSD (el perfil, de momento solo en la web)</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Cámara del piloto</b>: apilada o en recuadro, sincronizada</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Formatos</b>: 16:9, 4:3, 2K, vertical 9:16 y 4:5, fondo desenfocado</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Texto, pegatinas, tu logo o avatar</b></td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Limpieza de audio</b> (beta): zumbido de las gafas, chasquidos, volumen para redes</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td></tr>
+    <tr><td><b>Exportación rápida</b>: recortar sin recodificar, opciones 720p y 30 fps</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td><td class="c y">●</td></tr>
+  </table></div>
+  <p class="note">La herramienta está pensada para lo que graban <b>las gafas</b> (el DVR). También abre el vídeo de la cámara, incluso en 4K, si tu equipo tiene potencia.</p>
+
+  <h2 id="es-tested">Gafas y cámaras probadas</h2>
+  <div class="tbl"><table>
+    <tr><th>Gafas o cámara</th><th>Tipo</th><th>Archivo del DVR</th></tr>
+    <tr><td>HDZero BoxPro</td><td>Analógico</td><td>TS, 720p 60 fps</td></tr>
+    <tr><td>DJI Goggles 2 con módulo analógico</td><td>Analógico</td><td>AVI, 480p ~30 fps</td></tr>
+    <tr><td>Fat Shark HDO</td><td>Analógico</td><td>AVI, 480p ~25 fps</td></tr>
+    <tr><td>Cámaras DJI O4 (gran angular) y O4 Pro, grabado en gafas DJI</td><td>Digital</td><td>MP4 / MOV, 1080p</td></tr>
+  </table></div>
+  <p>El motor se ajusta a lo que mide (líneas y fotogramas por segundo), no a la marca, así que otras gafas suelen funcionar. <b>¿Tienes otras gafas u otra cámara?</b> Mándanos un clip de 30–60 s con el <a href="#es-report">formulario</a>; ayuda mucho.</p>
+
+  <h2 id="es-timeline">Línea de tiempo: recortar, tramos y velocidad</h2>
+  <p>La línea de tiempo es donde editas: puedes quedarte con varias partes del vuelo, darle a cada una su velocidad y exportarlas unidas en un solo vídeo.</p>
+  <figure><img src="/img/guia/tramos.png" alt="Línea de tiempo con seis tramos: dos a velocidad normal, uno al 200 %, uno al 150 %, uno al 75 % y uno al 25 %" loading="lazy"><figcaption>Seis tramos de un mismo vuelo. El tramo 2 está seleccionado (naranja, con tiradores); los tramos 3–6 salen rayados porque van a otra velocidad (200 %, 150 %, 75 %, 25 %). Las ▲ son mejores momentos. «Section 2/6 · total 2:54.26» es lo que durará el vídeo final.</figcaption></figure>
+
+  <h3>Cómo leer la línea de tiempo</h3>
+  <ul>
+    <li><b>Cada bloque es un tramo</b>, numerado en orden. Si va a otra velocidad, aparece junto al número (<i>3 · 200 %</i>) y el bloque sale <b>rayado</b>.</li>
+    <li>El <b>tramo seleccionado</b> tiene borde naranja y tiradores en los dos extremos. <span class="ui">Inicio</span> y <span class="ui">Fin</span>, debajo, dan sus tiempos exactos.</li>
+    <li>En el centro: qué tramo está seleccionado y la duración <b>total</b> del vídeo que vas a exportar, con las velocidades ya aplicadas.</li>
+    <li>Lo que queda <b>fuera de los tramos</b> (los huecos oscuros) no se exporta.</li>
+    <li>En <b>Analógico</b>, una franja de color bajo los tramos muestra la señal: <span class="s">amarillo</span> dudosa, <span style="color:var(--bad)">rojo</span> rota (esos fotogramas se reparan). <span class="ui">◀ fallo</span> / <span class="ui">fallo ▶</span> saltan entre las partes malas.</li>
+  </ul>
+
+  <div class="card"><p><b>En la app de iPhone / iPad</b> la línea de tiempo funciona igual, con botones debajo: la velocidad (<span class="ui">100 %</span>), <span class="ui">✂ Section</span>, <span class="ui">▼</span> para los mejores momentos (todos de golpe) y la papelera para quitar el tramo seleccionado. Toca un tramo para seleccionarlo y arrastra sus extremos.</p></div>
+
+  <h3>Recortar</h3>
+  <p>Con un solo tramo, recortar es arrastrar sus extremos. En el ordenador, <kbd>←</kbd> / <kbd>→</kbd> avanzan un fotograma y <kbd>Espacio</kbd> reproduce o pausa.</p>
+
+  <h3>Tramos: quedarte con varias partes</h3>
+  <ol class="steps">
+    <li>Lleva el cursor a una parte del vuelo <b>fuera</b> de tus tramos y pulsa <span class="ui">✂ Tramo</span> (tecla <kbd>N</kbd>). Se crea ahí un tramo nuevo de hasta 5 s.</li>
+    <li>Arrastra sus extremos para ajustarlo. Toca cualquier tramo para seleccionarlo.</li>
+    <li>Pulsa <span class="ui">✂ Tramo</span> <b>dentro</b> de un tramo para partirlo en dos por el cursor. Así le das a una parte otra velocidad.</li>
+    <li><span class="ui">× Tramo</span> quita el tramo seleccionado.</li>
+  </ol>
+  <p>Todos los tramos se exportan <b>seguidos</b>, en el orden de la línea de tiempo, como un solo vídeo.</p>
+
+  <h3>Velocidad: cámara lenta, acelerado e hyperlapse</h3>
+  <p>Selecciona un tramo y elige su <span class="ui">Velocidad</span>:</p>
+  <div class="tbl"><table>
+    <tr><th>Velocidad</th><th>Efecto</th><th>Para</th></tr>
+    <tr><td><b>25 %, 50 %, 75 %</b></td><td><b>Cámara lenta.</b> Los fotogramas intermedios que faltan se crean siguiendo el movimiento, así que va fluida incluso desde un DVR de 60 fps.</td><td>Huecos, proximidad, un picado por un edificio, un truco</td></tr>
+    <tr><td><b>100 %</b></td><td>Velocidad normal (con sonido).</td><td>Todo lo demás</td></tr>
+    <tr><td><b>125 %, 150 %, 200 %</b></td><td><b>Acelerado.</b></td><td>Llegar a lo bueno sin cortarlo</td></tr>
+    <tr><td><b>400 %, 800 %</b></td><td><b>Hyperlapse.</b> En vez de saltarse fotogramas, promedia todos los de cada intervalo: estela de velocidad suave y sin saltos, con el OSD nítido.</td><td>Crucero largo, subir de altura, un vuelo de largo alcance en unos segundos</td></tr>
+  </table></div>
+  <figure><video src="/img/guia/hyperlapse.mp4" poster="/img/guia/hyperlapse.jpg" autoplay muted loop playsinline preload="metadata" width="1290" height="360" aria-label="Lado a lado: velocidad normal y el hyperlapse al 800 %"></video><figcaption>El mismo momento de un vuelo con DJI, bajando pegado a la montaña. <b>Izquierda:</b> velocidad normal (100 %). <b>Derecha:</b> hyperlapse al 800 %: en los mismos 5 s recorre 38 s de vuelo, y los fotogramas se promedian, así que va suave, con estela de velocidad y el OSD legible.</figcaption></figure>
+  <ul>
+    <li><b>Sin saltos de velocidad.</b> Un tramo a otra velocidad entra desde la velocidad normal y vuelve a ella poco a poco (unos 0,8 s). Dos tramos que se tocan pasan de una velocidad a la otra (unos 0,3 s a cada lado del corte), sin volver a la normal entre medias.</li>
+    <li><b>Sonido:</b> los tramos a otra velocidad (y sus rampas) se exportan sin sonido; los de velocidad normal lo conservan.</li>
+    <li>La cámara lenta tarda más en exportar (crea fotogramas nuevos). En la web necesita <b>Chrome o Edge</b>: otros navegadores exportan en tiempo real y el vídeo sale a velocidad normal.</li>
+  </ul>
+
+  <h3>Recetas</h3>
+  <div class="card"><p><b>Rampa de velocidad por un hueco o una pasada a ras.</b> Pausa justo antes del hueco y pulsa <span class="ui">✂ Tramo</span>; pausa justo después y vuelve a pulsarlo. Pon el tramo del medio al <b>25 %</b>. El dron frena al entrar y vuelve a acelerar al salir.</p></div>
+  <figure><video src="/img/guia/slowmo.mp4" poster="/img/guia/slowmo.jpg" autoplay muted loop playsinline preload="metadata" width="960" height="532" aria-label="Rampa de velocidad: una pasada a ras sobre las barcas pasa de velocidad normal a cámara lenta al 25 % y vuelve"></video><figcaption>Exportado con la herramienta desde un vuelo con DJI: tres tramos seguidos al 100 %, 25 % y 100 %. Los 2 s sobre las barcas se convierten en unos 6 s de cámara lenta fluida, y la velocidad cambia poco a poco, sin saltos.</figcaption></figure>
+  <div class="card"><p><b>Versión corta de un vuelo largo.</b> Despegue al 100 %, el crucero hasta el sitio al <b>800 %</b> (hyperlapse), las mejores líneas al 100 % con un truco al <b>50 %</b>, y la vuelta fuera.</p></div>
+  <div class="card"><p><b>Resumen en un minuto.</b> Pulsa <span class="ui">▲ Momentos</span>, pon el mejor al 50 %, elige 9:16 en Formato y exporta.</p></div>
+
+  <h2 id="es-moments">Mejores momentos</h2>
+  <p>Encontrar lo bueno de un vuelo de 5 minutos lleva su tiempo. La herramienta hace una primera pasada por ti: al abrir el vídeo marca en la línea de tiempo los momentos más interesantes con una <b>▲</b>.</p>
+  <figure><img src="/img/guia/momentos.png" alt="Línea de tiempo en modo Momentos: cinco tramos de 4 segundos, uno en cada marca ▲, con la franja de señal analógica debajo" loading="lazy"><figcaption><span class="ui">▲ Momentos</span> activado: cinco tramos de 4 s, uno en cada momento («Section 1/5 · total 0:20.00»). Debajo, la franja de la señal analógica.</figcaption></figure>
+  <h3>Cómo se usa</h3>
+  <ul>
+    <li><b>Ver por qué se eligió:</b> pasa el ratón por una ▲ (o tócala en el móvil), p. ej. <i>«Velocidad (92 km/h) · 1:23.5»</i>, <i>«Giro cerrado»</i>, <i>«Picado»</i> o <i>«Mucho movimiento»</i>.</li>
+    <li><b>Quedarte con uno:</b> pulsa una ▲ para crear un tramo de ~4 s a su alrededor, que empieza un poco antes del pico. Luego ajústalo como cualquier tramo.</li>
+    <li><b>Quedarte con todos:</b> pulsa <span class="ui">▲ Momentos</span> (<span class="ui">▼</span> en la app). Tienes un tramo por momento, un resumen ya montado. Ajústalos, pon alguno a cámara lenta, quita los que no te gusten y exporta.</li>
+    <li><b>Volver:</b> pulsa <span class="ui">▲ Momentos</span> otra vez y vuelven tus tramos tal como estaban.</li>
+  </ul>
+  <h3>Cómo los elige</h3>
+  <p>Cada medio segundo el vuelo recibe una nota de «interés» con lo que la herramienta sabe del vídeo:</p>
+  <ul>
+    <li><b>Movimiento de la imagen</b> (siempre, en analógico y en digital): cuánto cambia cada fotograma respecto al anterior, comparado con lo normal <i>en ese vídeo</i>. Un crucero tranquilo puntúa bajo; una pasada rápida a ras o un flip, alto.</li>
+    <li><b>Con la posición GPS en el OSD</b> (ver <a href="#es-map">el mapa</a>), además conoce el vuelo real: <b>velocidad</b>, <b>giros cerrados</b> (cuánto tira el dron hacia un lado: velocidad × rapidez del giro) y <b>picados</b> (lo rápido que baja la altitud, si el OSD muestra la ALT).</li>
+  </ul>
+  <p>Después se queda con los <b>5 picos más altos</b>, separados al menos <b>8 segundos</b> para que no sean todos la misma maniobra. Cada tramo dura unos 4 s y empieza <b>antes</b> del pico, porque la entrada a la maniobra es parte de la toma. El tiempo en el suelo (antes de despegar o después de aterrizar) no cuenta.</p>
+  <div class="card tip"><p><b>Consejo:</b> con la posición GPS en el OSD los momentos salen mucho mejores, porque conoce la velocidad y los giros reales, no solo cuánto se mueve la imagen.</p></div>
+
+  <h2 id="es-map">Minimapa GPS y vuelo 3D <span class="ui">beta</span></h2>
+  <p>Si tu OSD muestra la posición GPS, la herramienta la lee del propio vídeo, sin ficheros de telemetría, y puede añadir un <b>minimapa redondo</b> con tu ruta sobre el relieve, o tu <b>vuelo en 3D</b>, como en un videojuego de vuelo.</p>
+  <figure class="duo">
+    <img src="/img/landing/mapa-minimapa.jpg" alt="Minimapa redondo en una esquina del vídeo FPV" loading="lazy">
+    <img src="/img/landing/mapa-3d.jpg" alt="Vuelo 3D apilado bajo el vídeo FPV" loading="lazy">
+    <figcaption>Minimapa en una esquina (izquierda) y vuelo 3D apilado bajo el DVR (derecha).</figcaption>
+  </figure>
+  <h3>Qué necesitas</h3>
+  <ol class="steps">
+    <li>Un <b>GPS en el dron</b> con señal (6 satélites o más) antes de armar.</li>
+    <li>En <b>Betaflight</b>, pestaña OSD: activa <b>«GPS latitude»</b> y <b>«GPS longitude»</b>.
+      <ul>
+        <li><b>Gafas DJI:</b> vale el formato por defecto (LAT/LON con decimales).</li>
+        <li><b>Analógico:</b> de momento, elige <b>«Using Open Location Code»</b> (un Plus Code, algo como <code>8FH4H597+WFR</code>).</li>
+      </ul></li>
+    <li>Graba el DVR en las gafas, con el OSD.</li>
+  </ol>
+  <figure><img src="/img/mapa/betaflight-plus-code.png" alt="Pestaña OSD de Betaflight con GPS latitude en Using Open Location Code" loading="lazy"><figcaption>Betaflight, pestaña OSD: la posición GPS como Plus Code para analógico.</figcaption></figure>
+  <h3>Cómo añadirlo</h3>
+  <p>Mientras analiza el vídeo, la herramienta busca la posición. Cuando la encuentra, ve a la pestaña <b>GPS</b> → <b>Minimapa</b>, <b>Perfil de altitud</b>, <b>Velocímetro</b> o <b>Vuelo 3D</b>.</p>
+  <ul>
+    <li><b>Minimapa:</b> tamaño, zoom (rueda del ratón sobre el mapa), esquina (<b>Auto</b> elige la que menos OSD tapa, o arrástralo), <b>Norte arriba</b> o girando con el rumbo del dron, y <b>Relieve</b>.</li>
+    <li><b>Vuelo 3D:</b> cámara <b>Persecución</b>, <b>Alta</b> o <b>Cenital</b>; <b>Apilado</b> bajo el vídeo o en <b>Recuadro</b>. Con gafas DJI el dron vuela a la altitud (ALT) que muestra el OSD.</li>
+    <li><b>Velocímetro:</b> la velocidad del GPS en una esfera, con la máxima del vuelo. Arrástralo donde quieras.</li>
+  </ul>
+  <h3 id="es-map-profile">Perfil de altitud <span class="ui">beta</span></h3>
+  <p>Una tercera pieza, junto al minimapa: pestaña <b>GPS</b> → <b>Perfil de altitud</b>. Dibuja el terreno bajo tu ruta y la altura del dron a lo largo de todo el vuelo. Lo ya volado se pone naranja y un punto avanza con el vídeo. Arriba: la altitud actual, el <b>punto más alto</b> (⤒) y el <b>desnivel acumulado</b> (↗, sumando cada subida de más de 3 m).</p>
+  <figure><img src="/img/guia/altitud.jpg" alt="DVR de DJI con el minimapa redondo y el perfil de altitud debajo: 2560 m, máximo 2779 m y +1314 m de desnivel" loading="lazy"><figcaption>Un vuelo con DJI en los Dolomitas con el minimapa y el perfil de altitud bajo el vídeo.</figcaption></figure>
+  <ul>
+    <li>Arrástralo a cualquier sitio del vídeo; cambia su tamaño con <b>Tamaño del perfil</b> o con la rueda del ratón encima.</li>
+    <li>La altura del dron es la del despegue más la <b>ALT</b> del OSD, si tu OSD la muestra; si no, sigue el terreno.</li>
+    <li>De momento está en la web; llegará a la app de iPhone y iPad.</li>
+  </ul>
+  <p class="note">El relieve (sombreado, colores por altura, curvas de nivel) usa datos de elevación abiertos (AWS Terrain Tiles / Mapzen) de la zona del vuelo. Solo se descarga la zona; tu vídeo no sale de tu equipo. Sin conexión, se usa una cuadrícula.</p>
+
+  <h2 id="es-camera">Usar el vídeo de tu cámara (O4 Pro, GoPro…) <span class="ui">beta</span></h2>
+  <p>¿Has grabado también con la cámara del dron? Su imagen es mucho mejor que la del DVR de las gafas, pero no lleva OSD, así que no tiene GPS. La herramienta sigue leyendo el GPS del <b>DVR de las gafas</b> y pone el minimapa, el perfil de altitud, el velocímetro y el vuelo 3D <b>sobre la imagen de la cámara</b>.</p>
+  <ol class="steps">
+    <li>Abre el <b>DVR de las gafas</b> de ese vuelo (el que tiene el GPS en el OSD) y espera a que encuentre el GPS.</li>
+    <li>Arriba del todo en la pestaña <b>Imagen</b> → <span class="ui">Vídeo de la cámara</span> → <b>Elegir el vídeo de la cámara…</b> y elige el archivo de la cámara del <b>mismo vuelo</b>.</li>
+    <li>El vídeo de la cámara sustituye a la imagen. La fuente pasa a <b>Digital</b> y el audio es el de la cámara.</li>
+    <li>Se <b>sincroniza solo</b> comparando el movimiento de los dos vídeos (un minuto o dos para un clip 4K de 4 minutos). En la línea de tiempo aparece una segunda pista, <span class="ui">GPS · gafas +0,3 s</span>.</li>
+    <li>Si el minimapa o la velocidad van adelantados o retrasados respecto a la imagen, <b>arrastra la barra GPS</b> en la línea de tiempo hasta que cuadren.</li>
+  </ol>
+  <ul>
+    <li>Después edita como siempre: tramos, velocidad, estilo, formatos, y exporta el vídeo terminado o <a href="#es-graphics">solo los gráficos</a>.</li>
+    <li>De momento el GPS sale siempre del DVR de las gafas (no del GPS propio de la GoPro). Para volver al DVR, ábrelo de nuevo.</li>
+    <li>De momento está en la web; llegará a la app de iPhone y iPad.</li>
+  </ul>
+
+  <h2 id="es-pilot">Cámara del piloto</h2>
+  <p>Añade el vídeo del piloto (grabado desde el suelo) junto al DVR: pestaña <b>Formato</b> → <span class="ui">Cámara del piloto</span> → <b>Elegir vídeo…</b>.</p>
+  <ul>
+    <li><b>Apilado</b> (uno encima del otro, ideal en vertical) o <b>Recuadro</b> en una esquina, con tamaño, redondeo y borde difuminado.</li>
+    <li><b>Sincronizar:</b> pausa en un momento reconocible del DVR (despegue, un flip…) y mueve <b>Momento del piloto</b> hasta ver ese mismo instante. Afina con los botones de ±1 fotograma, o arrastra el clip del piloto en la línea de tiempo.</li>
+    <li><b>Recorta el vídeo del piloto</b> si es más largo que el vuelo.</li>
+  </ul>
+
+  <h2 id="es-format">Formatos, texto y logo</h2>
+  <ul>
+    <li>Pestaña <b>Formato</b> → <b>Salida</b>: Original, 16:9, 4:3, o vertical <b>9:16</b> (Reels, TikTok, Shorts) y <b>4:5</b> (feed de Instagram). El tamaño (720p, 1080p, o 2K con vídeos de más de 1080p) se elige en <b>Exportar</b>.</li>
+    <li><b>Encuadre:</b> <b>Rellenar</b> recorta los lados; <b>Encajar</b> mantiene la imagen entera (y el OSD) y rellena el hueco con un <b>fondo desenfocado</b>. Arrastra sobre el vídeo para reencuadrar, rueda del ratón para el zoom.</li>
+    <li><b>Lente:</b> <span class="ui">Corregir ojo de pez</span> endereza las líneas de las lentes muy angulares (p. ej. la cámara DJI O4).</li>
+    <li><b>Marca:</b> añade tu logo o avatar en una esquina, con tamaño, margen y borde blanco.</li>
+    <li><b>Texto y pegatinas:</b> título (arriba), pie (abajo), texto libre y pegatinas. Arrástralos en la vista previa para colocarlos.</li>
+  </ul>
+  <figure class="duo">
+    <img src="/img/landing/horizontal.jpg" alt="Exportación horizontal" loading="lazy">
+    <img src="/img/landing/vertical.jpg" alt="Exportación vertical 9:16 con fondo desenfocado" loading="lazy">
+  </figure>
+
+  <h2 id="es-audio">Audio <span class="ui">beta</span></h2>
+  <ul>
+    <li><b>Fuente:</b> audio de las gafas, el de la cámara del piloto (suele ser mucho mejor) o sin audio.</li>
+    <li><b>Limpieza:</b> quita el zumbido y el siseo continuos de las gafas, iguala el volumen y lo deja al nivel de las redes (−14 LUFS, como Instagram, TikTok y YouTube).</li>
+    <li>Pulsa el altavoz del reproductor para escuchar el <b>Original</b> o el <b>Procesado</b>.</li>
+  </ul>
+
+  <h2 id="es-export">Exportar (y por qué puede tardar)</h2>
+  <p>Al exportar se decodifica, procesa y vuelve a codificar cada fotograma <b>en tu equipo</b>, así que el tiempo depende de tu ordenador, tableta o móvil. Lo más rápido es un ordenador, luego el iPad y luego el móvil.</p>
+  <ul>
+    <li><b>Resolución:</b> <b>720p</b> (la más rápida), <b>Normal</b> (1080p) u <b>Original</b> (más de 1080p, p. ej. 4K).</li>
+    <li><b>Fotogramas por segundo:</b> los del vídeo, o <b>30 fps</b> (casi el doble de rápida).</li>
+    <li><b>Calidad:</b> Redes (20 Mbps), <b>Alta</b> (40 Mbps, buen punto medio) o Máxima (80 Mbps). Instagram, TikTok y YouTube vuelven a comprimir: cuanto mejor llegue, mejor sale.</li>
+  </ul>
+  <p><b>En la app</b> eliges <b>720p</b>, <b>1080p</b> o <b>1440p</b> y <b>30 fps · más rápida</b>; la calidad va con la resolución. Los vídeos 4K se abren sin problema y se procesan a 1080p. La <b>copia rápida</b> (con <b>Sin cambios</b>) recorta sin recodificar, en segundos.</p>
+  <div class="card tip">
+    <p><b>¿A tu equipo le cuesta exportar?</b> Quita primero los efectos pesados:</p>
+    <p>• <b>Filtro ND</b>: alarga la exportación unas 2–3 veces en un ordenador (unas 4 en un iPhone). Es lo primero que conviene apagar.<br>• La cámara lenta, Reducir grano y el 4K también tardan más.<br>• Elige <b>720p</b> y <b>30 fps</b>.</p>
+    <p>Con <b>Sin cambios</b> el vídeo solo se recorta, sin recodificar: tarda segundos y conserva la calidad original.</p>
+  </div>
+  <p>Mientras exporta, deja la pantalla encendida y no cambies de pestaña ni de app: si la pantalla se bloquea, la exportación se detiene.</p>
+  <p><b>¿Se calienta el móvil o el iPad?</b> Cuando el aparato se calienta, iOS frena la exportación a propósito (la app te avisa). Terminará, solo que tarda más. Tenlo a la sombra y, si puedes, desenchufado mientras exporta.</p>
+
+  <h2 id="es-graphics">Exportar solo los gráficos <span class="ui">beta</span></h2>
+  <p>¿Prefieres montar en tu editor? Exporta cada gráfico como un vídeo aparte y ponlo encima de tu vídeo: pestaña <b>Exportar</b> → <span class="ui">Solo gráficos</span>.</p>
+  <ol class="steps">
+    <li>Elige los gráficos: <b>Minimapa</b>, <b>Perfil</b>, <b>Velocidad</b> y/o <b>3D</b>.</li>
+    <li>Elige el formato:
+      <ul>
+        <li><b>MP4 · cualquier app:</b> cada gráfico llena su rectángulo (el minimapa sale cuadrado). Sirve en cualquier app; recórtalo o enmascáralo allí.</li>
+        <li><b>MOV transparente · editores:</b> sin fondo, listo para poner encima en DaVinci Resolve, Premiere o Final Cut. El Finder o el Explorador no lo previsualizan (es normal) y pesa: unos 500 MB por minuto el minimapa.</li>
+      </ul>
+      El vuelo 3D sale siempre en MP4.</li>
+    <li>Pulsa <b>Exportar gráficos</b>. Chrome te pide una carpeta; otros navegadores descargan los archivos uno a uno: <code>minimap</code>, <code>altitude</code>, <code>speedometer</code>, <code>3d-flight</code>.</li>
+  </ol>
+  <ul>
+    <li>Cada archivo dura lo mismo que tu exportación (con el recorte y los tramos), a 30 fps. En tu editor, ponlos en el <b>segundo 0</b>, encima del vídeo exportado con los mismos tramos.</li>
+    <li>Los tramos a otra velocidad salen al 100 % en los gráficos.</li>
+    <li>Con <a href="#es-camera">el vídeo de tu cámara</a> cargado, los gráficos siguen el tiempo de la cámara: ponlos sobre el clip de la cámara recortado igual.</li>
+  </ul>
+
+  <h2 id="es-offline">¿Funciona sin conexión?</h2>
+  <ul>
+    <li><b>App de iPhone y iPad:</b> sí, del todo, en el mismo campo de vuelo. Solo el relieve del mapa necesita conexión, una vez, para descargar la zona.</li>
+    <li><b>Web:</b> en teoría también, pero primero hay que cargarla :D. Con la página ya abierta sigue funcionando sin conexión; si la recargas sin conexión, no carga.</li>
+    <li>En los dos casos, <b>tus vídeos nunca se suben</b>: todo pasa en tu equipo.</li>
+  </ul>
+
+  <h2 id="es-next">Lo que viene</h2>
+  <ul>
+    <li><b>Directo en una tableta:</b> conecta la salida HDMI de las gafas (p. ej. HDZero) o un receptor analógico USB a un iPad o una tableta Android y mira el vuelo ya limpio, con el minimapa en vivo. Para amigos y público: el piloto sigue volando con las gafas.</li>
+    <li><b>App de Android.</b></li>
+  </ul>
+  <h3>¿Y dentro de las gafas, mientras vuelas?</h3>
+  <p>Sí y no. Un minimapa en el OSD tendría que vivir en Betaflight, y un filtro de limpieza dentro del firmware de las gafas (p. ej. HDZero). Eso depende de esos proyectos, de sus licencias y, sobre todo, del <b>retraso</b>: en las gafas cada milisegundo cuenta y nadie quiere perder la guerra de la latencia. Por eso lo hacemos en la pantalla de quien mira.</p>
+
+  <h2 id="es-report">Avisar de un fallo o pedir una función</h2>
+  <p class="tips"><b>Lo que más ayuda es el vídeo.</b> Sube el <b>archivo original de las gafas o de la tarjeta</b> (no uno reexportado ni pasado por WhatsApp: cambian la imagen) a Google Drive, WeTransfer o similar, pega el enlace abajo y dinos en qué minuto falla. Da igual que pese mucho.</p>
+  <div class="card sent" id="sent-es"><p><b>¡Gracias!</b> Tu mensaje se ha enviado. Si dejaste un correo, te contestaremos.</p></div>
+  <form name="feedback" method="POST" action="/es/guia?sent=1#es-report" data-netlify="true" netlify-honeypot="bot-field">
+    <input type="hidden" name="form-name" value="feedback">
+    <input type="hidden" name="lang" value="es">
+    <p class="hp"><label>No rellenes esto: <input name="bot-field"></label></p>
+    <label>¿De qué se trata?
+      <select name="kind" required>
+        <option value="bug">Algo no funciona</option>
+        <option value="gps">No encuentra el GPS o el minimapa (comparto el vídeo)</option>
+        <option value="feature">Idea o función nueva</option>
+        <option value="goggles">Mis gafas no están en la lista (compartiré un clip)</option>
+        <option value="other">Otra cosa</option>
+      </select>
+    </label>
+    <div class="row2">
+      <label>¿Dónde? <select name="platform"><option>Web</option><option>App de iPhone / iPad</option></select></label>
+      <label>Gafas <span>(y si es analógico o digital)</span><input name="goggles" placeholder="p. ej. HDZero BoxPro, analógico"></label>
+    </div>
+    <label>Equipo y navegador <span>(para fallos)</span><input name="device" placeholder="p. ej. MacBook Air M2, Chrome · iPhone 15"></label>
+    <label>Mensaje<textarea name="message" required placeholder="Qué pasó, qué esperabas, o tu idea"></textarea></label>
+    <label>Enlace a un clip o captura <span>(opcional: Google Drive, WeTransfer, YouTube…)</span><input name="clip" type="url" placeholder="https://"></label>
+    <label>Tu correo <span>(opcional, solo para contestarte)</span><input name="email" type="email" autocomplete="email"></label>
+    <button type="submit">Enviar</button>
+    <p class="note">Solo lo usamos para contestarte y mejorar la herramienta. Consulta la <a href="/privacy#es">política de privacidad</a>.</p>
+  </form>
+</div>
+
+  <footer class="pagefoot">
+    <span data-l="en">Last updated: 26 November 2026</span><span data-l="es">Última actualización: 26 de noviembre de 2026</span>
+    <a href="#top" data-l="en">Back to top ↑</a><a href="#es" data-l="es">Volver arriba ↑</a>
+  </footer>
+</main>
+</div>
+<script>
+  const root = document.documentElement, body = document.body;
+  const isEs = () => root.classList.contains('es');
+  const cur = () => document.querySelector(isEs() ? 'main [data-l="es"]' : 'main [data-l="en"]');
+
+  // Secciones: todo lo que va de un h2 al siguiente (para la búsqueda y el menú activo) y anclas «#» en los títulos
+  document.querySelectorAll('main > [data-l]').forEach(box => {
+    let sec = null;
+    [...box.childNodes].forEach(n => {
+      if (n.nodeType === 1 && n.tagName === 'H2') { sec = document.createElement('section'); sec.dataset.id = n.id; box.insertBefore(sec, n); }
+      if (sec) sec.appendChild(n);
+    });
+    box.querySelectorAll('h2[id], h3').forEach(h => {
+      if (!h.id) h.id = (h.closest('section')?.dataset.id || '') + '-' + h.textContent.trim().toLowerCase().replace(/[^a-z0-9áéíóúñ]+/g, '-').replace(/^-|-$/g, '');
+      const a = document.createElement('a'); a.className = 'anchor'; a.href = '#' + h.id; a.textContent = '#'; a.setAttribute('aria-hidden', 'true'); h.appendChild(a);
+    });
+  });
+
+  // Idioma sin recargar
+  function setLang(es, push) {
+    root.classList.toggle('es', es); root.lang = es ? 'es' : 'en';
+    document.title = es ? 'Guía · FPV DVR Enhancer' : 'Guide · FPV DVR Enhancer';
+    document.querySelectorAll('.lang a').forEach(a => a.classList.toggle('on', (a.dataset.to === 'es') === es));
+    document.getElementById('q').placeholder = es ? 'Buscar' : 'Search';
+    if (push) history.replaceState(null, '', es ? '/es/guia' : '/guide');
+    search(); spy();
+  }
+  document.querySelectorAll('.lang a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); setLang(a.dataset.to === 'es', true); window.scrollTo(0, 0); }));
+
+  // Oscuro / claro (se recuerda en este navegador)
+  document.getElementById('themeBtn').addEventListener('click', () => {
+    const dark = root.dataset.theme ? root.dataset.theme === 'dark' : !matchMedia('(prefers-color-scheme: light)').matches;
+    root.dataset.theme = dark ? 'light' : 'dark';
+    try { localStorage.setItem('guide-theme', root.dataset.theme); } catch {}
+  });
+
+  // Menú en móvil
+  const menuBtn = document.getElementById('menuBtn');
+  const setNav = open => { body.classList.toggle('nav-open', open); menuBtn.setAttribute('aria-expanded', open); };
+  menuBtn.addEventListener('click', () => setNav(!body.classList.contains('nav-open')));
+  document.getElementById('scrim').addEventListener('click', () => setNav(false));
+  document.querySelectorAll('.side a').forEach(a => a.addEventListener('click', () => setNav(false)));
+
+  // Búsqueda: oculta las secciones que no contienen todas las palabras
+  const q = document.getElementById('q');
+  const norm = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  function search() {
+    const words = norm(q.value).split(/\s+/).filter(Boolean), box = cur();
+    if (!box) return;
+    let shown = 0;
+    box.querySelectorAll('section').forEach(sec => {
+      const ok = !words.length || words.every(w => norm(sec.textContent).includes(w));
+      sec.classList.toggle('hide', !ok); if (ok) shown++;
+      document.querySelectorAll(`.side a[href="#${sec.dataset.id}"]`).forEach(a => a.hidden = !ok);
+    });
+    document.querySelectorAll('.side .grp').forEach(g => { let n = g.nextElementSibling, any = false; while (n && n.tagName === 'A') { if (!n.hidden) any = true; n = n.nextElementSibling; } g.hidden = !any; });
+    document.getElementById('noresult').hidden = shown > 0;
+  }
+  q.addEventListener('input', search);
+  q.addEventListener('keydown', e => { if (e.key === 'Escape') { q.value = ''; search(); q.blur(); } if (e.key === 'Enter') { const s = cur()?.querySelector('section:not(.hide) h2'); if (s) s.scrollIntoView(); } });
+  addEventListener('keydown', e => { if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); q.focus(); } });
+
+  // Menú activo según lo que se ve
+  function spy() {
+    const box = cur(); if (!box) return;
+    let id = isEs() ? 'es' : 'top';
+    box.querySelectorAll('section:not(.hide)').forEach(sec => { if (sec.getBoundingClientRect().top < 140) id = sec.dataset.id; });
+    document.querySelectorAll('.side a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + id));
+  }
+  addEventListener('scroll', spy, { passive: true });
+  // al abrir con #sección (o cambiarla) el navegador desplaza después: se recalcula entonces
+  addEventListener('hashchange', () => setTimeout(spy, 60)); addEventListener('load', () => setTimeout(spy, 120));
+
+  if (new URLSearchParams(location.search).has('sent')) document.querySelectorAll('.sent').forEach(el => el.classList.add('show'));
+  // ?kind=gps (enlace desde la app): el formulario ya con ese tipo
+  { const k = new URLSearchParams(location.search).get('kind');
+    if (k) document.querySelectorAll('select[name=kind]').forEach(sel => { if ([...sel.options].some(o => o.value === k)) sel.value = k; }); }
+  setLang(isEs(), false);
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+.DS_Store
+*.mp4
+*.mov
+.netlify/
+node_modules/
+tests/tmp/
+
+# Vídeos de la portada (antes/después)
+!img/landing/*.mp4
+# Vídeos de la guía
+!img/guia/*.mp4

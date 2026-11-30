@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="en" class="i18n-pending">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FPV DVR Enhancer · clean analog FPV DVR, polish DJI &amp; Walksnail DVR</title>
+<meta name="description" content="Clean analog FPV DVR in your browser (static, snow, rainbows) and polish DJI or Walksnail goggles DVR with color, ND motion blur and slow motion. Free, nothing is uploaded.">
+<!-- SEO: inglés en /, español en /es; la herramienta (/app) no se indexa -->
+<link rel="alternate" hreflang="en" href="https://fpv-dvr-enhancer.com/">
+<link rel="alternate" hreflang="es" href="https://fpv-dvr-enhancer.com/es">
+<link rel="alternate" hreflang="x-default" href="https://fpv-dvr-enhancer.com/">
+<link rel="canonical" id="canon" href="https://fpv-dvr-enhancer.com/">
+<script>(function(){var es=/^\/es(\/|$)/.test(location.pathname),u="https://fpv-dvr-enhancer.com/"+(es?"es":"");document.getElementById("canon").href=u;if(/\/app\/?$/.test(location.pathname))document.write('<meta name="robots" content="noindex">')})()</script>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FPV DVR Enhancer">
+<meta property="og:title" content="FPV DVR Enhancer · clean analog FPV DVR, polish DJI &amp; Walksnail DVR">
+<meta property="og:description" content="Remove static, snow and rainbows from analog FPV DVR, and give DJI or Walksnail goggles DVR color, ND motion blur and slow motion, right in your browser. Free, nothing is uploaded.">
+<meta property="og:url" content="https://fpv-dvr-enhancer.com/">
+<meta property="og:image" content="https://fpv-dvr-enhancer.com/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Analog FPV DVR frame before and after cleaning">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"FPV DVR Enhancer","url":"https://fpv-dvr-enhancer.com/","applicationCategory":"MultimediaApplication","operatingSystem":"Any (web browser)","description":"Clean analog FPV DVR footage in your browser (static, snow, rainbows) and polish DJI or Walksnail goggles DVR with color, ND motion blur and slow motion. Export for social media.","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"inLanguage":["en","es"],"image":"https://fpv-dvr-enhancer.com/img/icon-192.png"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"FPV DVR Enhancer","url":"https://fpv-dvr-enhancer.com/","logo":"https://fpv-dvr-enhancer.com/img/icon-192.png"}</script>
+<style>.i18n-pending body{visibility:hidden}</style>
+<script>setTimeout(function(){document.documentElement.classList.remove("i18n-pending")},2500)</script>
+<!-- Portada en / y /es; la herramienta a pantalla completa en /app y /es/app (en local: ?app o ?src=) -->
+<script>if(/\/app\/?$/.test(location.pathname)||/[?&](app|src)\b/.test(location.search))document.documentElement.classList.add("mode-app")</script>
+<meta name="theme-color" content="#0b0c0f">
+<!-- Banner de Safari en iPhone/iPad: la app de pago (la web sigue siendo gratis) -->
+<meta name="apple-itunes-app" content="app-id=6837929910">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/img/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<section class="landing" id="landing">
+  <nav class="landing-top">
+    <span class="brand">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#15181e"/><path d="M12 40 L24 24 L34 36 L42 28 L52 40" stroke="#ff7a45" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="46" cy="18" r="5" fill="#37d6c4"/></svg>
+      FPV DVR Enhancer
+    </span>
+    <a class="btn ghost lang" data-lang-switch href="/es" title="Ver en español">ES</a>
+  </nav>
+  <div class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">FPV analógico y digital · gratis · sin registro</p>
+      <h1>Limpia y mejora tus vídeos DVR de FPV</h1>
+      <p class="lead">Analógico: quita la nieve, los arcoíris y los fotogramas rotos. Digital (DJI, Walksnail): color, filtro ND, cámara lenta y los gráficos del GPS sobre el vídeo de tu cámara. Y exporta en formato para redes.</p>
+      <p class="lead">Todo se procesa en tu navegador: tu vídeo no sale de tu equipo.</p>
+      <div class="hero-cta">
+        <a class="btn primary big" id="heroOpen" href="/app">
+          <span>Abrir la herramienta web (gratis)</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <a class="btn primary big" id="heroApp" href="https://apps.apple.com/app/id6837929910" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>
+          <span>App para iPhone y iPad</span>
+        </a>
+        <a class="btn big guide-btn" id="heroGuide" href="/guide">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          <span>Cómo se usa</span>
+        </a>
+      </div>
+      <p class="hero-note">La web es totalmente gratis · MP4, MOV, TS o AVI de las gafas · también puedes arrastrar el vídeo aquí</p>
+      <p class="hero-note">App para iPhone y iPad: funciona sin conexión, en el campo de vuelo</p>
+    </div>
+    <div class="compare hidden" id="compare" data-before="img/landing/before.mp4" data-before-sm="img/landing/before-sm.mp4" data-after="img/landing/after.mp4" data-after-sm="img/landing/after-sm.mp4">
+      <video class="cmp-after" muted loop playsinline preload="metadata"></video>
+      <div class="cmp-before-wrap"><video class="cmp-before" muted loop playsinline preload="metadata"></video></div>
+      <div class="cmp-handle" aria-hidden="true"><span></span></div>
+      <span class="cmp-label l">Original</span><span class="cmp-label r">Limpio</span>
+      <input class="cmp-range" type="range" min="0" max="100" value="50" aria-label="Comparar antes y después">
+    </div>
+  </div>
+
+  <div class="modes" id="how">
+    <div class="mode-head"><h2>Analógico</h2><span>limpiar y corregir</span></div>
+    <div class="features">
+      <div class="feature">
+        <h3>Adiós a la nieve</h3>
+        <p>Combina cada fotograma con los anteriores siguiendo el movimiento: el ruido desaparece y los bordes siguen nítidos.</p>
+      </div>
+      <div class="feature">
+        <h3>Fotogramas rotos reparados</h3>
+        <p>Detecta franjas de interferencia, arcoíris y fotogramas perdidos, y los reconstruye con la imagen de alrededor.</p>
+      </div>
+      <div class="feature">
+        <h3>Color, nitidez y OSD legible</h3>
+        <p>Estilos Natural, Vivo y Retro, y un OSD limpio y nítido sin tocar el resto de la imagen.</p>
+      </div>
+      <div class="feature">
+        <h3>Sin temblor ni barras</h3>
+        <p>Quita el baile vertical de la imagen y las barras negras de las gafas. MP4, MOV, TS y AVI de los DVR baratos.</p>
+      </div>
+    </div>
+    <div class="mode-head"><h2>Digital</h2><span>DVR de las gafas DJI y Walksnail: color, efectos y exportar rápido</span></div>
+    <div class="features">
+      <div class="feature">
+        <h3>Gráficos sobre tu cámara</h3>
+        <p>Pon el vídeo de tu O4 Pro o GoPro: el minimapa, la altitud y la velocidad del GPS de tus gafas van encima, sincronizados solos.</p>
+      </div>
+      <div class="feature">
+        <h3>Color para redes</h3>
+        <p>Estilos Natural, Vivo y Retro, con la nitidez justa para una imagen que ya es digital.</p>
+      </div>
+      <div class="feature">
+        <h3>Efecto filtro ND</h3>
+        <p>Desenfoque de movimiento como con un filtro ND, para un vídeo más fluido y de cine. El OSD sigue nítido.</p>
+      </div>
+      <div class="feature">
+        <h3>Recorta en segundos</h3>
+        <p>Si no cambias la imagen, el vídeo se recorta sin recodificar: en segundos y con la calidad original.</p>
+      </div>
+    </div>
+    <div class="mode-head"><h2>En los dos</h2></div>
+    <div class="features">
+      <div class="feature">
+        <h3>Cámara lenta y rampas</h3>
+        <p>Pon un tramo al 25 % o al 50 % con rampas suaves: los fotogramas intermedios se crean siguiendo el movimiento.</p>
+      </div>
+      <div class="feature">
+        <h3>Listo para redes</h3>
+        <p>Formatos vertical, cuadrado y horizontal, tu logo, la cámara del piloto en recuadro y audio sin zumbido.</p>
+      </div>
+      <div class="feature">
+        <h3>Minimapa GPS y vuelo 3D</h3>
+        <p>Lee la posición GPS del propio OSD, sin ficheros de telemetría, y la dibuja sobre el relieve (beta).</p>
+      </div>
+      <div class="feature">
+        <h3>Privado y sin marca de agua</h3>
+        <p>Todo se procesa en tu equipo: el vídeo no se sube a ningún sitio. Web gratis y app para iPhone y iPad sin conexión.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="showcase">
+    <div class="showcase-copy">
+      <h2>Digital: el DVR de tus gafas, de cine</h2>
+      <p>Lago de Braies y Dolomitas, grabado con las gafas DJI (O4 Pro) y exportado con la herramienta: tramos recortados y unidos, cámara lenta con rampas, estilo Vivo, filtro ND, halación y minimapa GPS leído del OSD.</p>
+    </div>
+    <div class="examples">
+      <figure class="ex-wide"><video class="ex-video" src="img/landing/digital-dolomitas.mp4" poster="img/landing/digital-dolomitas.jpg" muted loop playsinline preload="none"></video><figcaption>DVR de las gafas DJI · tramos, cámara lenta, Vivo, filtro ND, halación y minimapa</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="showcase">
+    <div class="showcase-copy">
+      <h2>Los gráficos del GPS, sobre el vídeo de tu cámara <sup class="beta">beta</sup></h2>
+      <p>¿Grabas también con la O4 Pro o una GoPro? Pon su vídeo y el minimapa, la altitud y la velocidad que lee del OSD de tus gafas van encima, sincronizados solos. O exporta solo los gráficos, en MP4 o MOV transparente, para DaVinci, Premiere o Final Cut. <a id="camGuide" href="/es/guia#es-camera">Cómo se hace</a></p>
+    </div>
+    <div class="examples">
+      <figure class="ex-wide"><video class="ex-video" src="img/landing/camara-graficos.mp4" poster="img/landing/camara-graficos.jpg" muted loop playsinline preload="none"></video><figcaption>Vídeo de la O4 Pro en 4K con el GPS de las gafas DJI</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="showcase">
+    <div class="showcase-copy">
+      <h2>Vertical u horizontal, como prefieras</h2>
+      <p>Vuelos exportados con la herramienta: uno en horizontal y tres en vertical, con fondo desenfocado, logo y pegatinas.</p>
+    </div>
+    <div class="examples">
+      <figure class="ex-wide"><video class="ex-video" src="img/landing/horizontal.mp4" poster="img/landing/horizontal.jpg" muted loop playsinline preload="none"></video><figcaption>Horizontal 16:9</figcaption></figure>
+      <div class="ex-row">
+        <figure class="ex-tall"><video class="ex-video" src="img/landing/vertical.mp4" poster="img/landing/vertical.jpg" muted loop playsinline preload="none"></video><figcaption>Vertical 4:5 con pegatinas</figcaption></figure>
+        <figure class="ex-tall"><video class="ex-video" src="img/landing/vertical-2.mp4" poster="img/landing/vertical-2.jpg" muted loop playsinline preload="none"></video><figcaption>Vertical 4:5 con fondo desenfocado</figcaption></figure>
+        <figure class="ex-tall"><video class="ex-video" src="img/landing/vertical-3.mp4" poster="img/landing/vertical-3.jpg" muted loop playsinline preload="none"></video><figcaption>Vertical 4:5 con tu logo o avatar</figcaption></figure>
+      </div>
+    </div>
+  </div>
+
+  <div class="showcase map-demo">
+    <div class="showcase-copy">
+      <h2>Minimapa GPS y vuelo 3D <sup class="beta">beta</sup></h2>
+      <p>Si tu OSD muestra la posición GPS, la herramienta la lee del propio vídeo, sin ficheros de telemetría, y añade un minimapa con el relieve o tu vuelo en 3D, como en un videojuego de vuelo.</p>
+      <div class="seg map-demo-seg" role="tablist" aria-label="Ejemplos del mapa">
+        <button class="active" role="tab" aria-selected="true" data-demo="mapa-minimapa"><b>Minimapa</b>con relieve</button>
+        <button role="tab" aria-selected="false" data-demo="mapa-3d"><b>Vuelo 3D</b>persecución</button>
+        <button role="tab" aria-selected="false" data-demo="mapa-3d-cenital"><b>Vuelo 3D</b>cenital</button>
+      </div>
+      <p class="map-demo-note">Para activarlo, muestra la posición GPS en el OSD de Betaflight: con gafas DJI vale el formato de siempre (LAT/LON con decimales); en analógico, de momento, el Plus Code («Using Open Location Code»). Sin conexión, el relieve se cambia por una cuadrícula.</p>
+    </div>
+    <figure class="map-demo-video"><video id="mapDemo" class="ex-video" src="img/landing/mapa-minimapa.mp4" poster="img/landing/mapa-minimapa.jpg" muted loop playsinline preload="none"></video></figure>
+  </div>
+
+  <ol class="steps">
+    <li><b>Abre</b><span>el vídeo de tus gafas.</span></li>
+    <li><b>Elige</b><span>analógico o digital y el estilo de color.</span></li>
+    <li><b>Exporta</b><span>en MP4, listo para subir.</span></li>
+  </ol>
+
+  <div class="faq">
+    <h2>Preguntas frecuentes</h2>
+    <details class="qa">
+      <summary>¿Qué vídeos funcionan?</summary>
+      <p>Analógico: grabaciones del DVR de tus gafas o de tu monitor, en MP4, MOV o TS (H.264 o H.265) y AVI (MJPEG, el de las gafas de caja y los DVR baratos). Digital: el DVR de las gafas DJI o Walksnail.</p>
+    </details>
+    <details class="qa">
+      <summary>¿Cómo añado el minimapa GPS o el vuelo 3D?</summary>
+      <p>Necesitas un GPS en el dron y la posición GPS en el OSD de Betaflight (elementos «GPS latitude» y «GPS longitude»). Con gafas DJI se lee el formato por defecto, con decimales (LAT 46.6304947 / LON 12.3145931); en analógico, de momento, el formato «Using Open Location Code» (Plus Code). Graba el DVR con el OSD y ábrelo aquí: la posición se lee sola y en la pestaña Piloto aparecen el minimapa y el vuelo 3D (beta).</p>
+    </details>
+    <details class="qa">
+      <summary>¿Se sube mi vídeo a algún sitio?</summary>
+      <p>No. Todo se procesa en tu navegador, con la tarjeta gráfica de tu equipo. El vídeo no sale de tu dispositivo.</p>
+    </details>
+    <details class="qa">
+      <summary>¿Funciona en el móvil?</summary>
+      <p>Sí, con Chrome o Safari actualizados. Al exportar, deja la pantalla encendida y no cambies de app. En un ordenador exporta más rápido. En iPhone y iPad también tienes la app.</p>
+    </details>
+    <details class="qa">
+      <summary>¿Es gratis?</summary>
+      <p>Sí: la web es totalmente gratis, sin registro y sin marca de agua. Si te sirve, puedes invitarme a un café en Ko-fi.</p>
+    </details>
+    <details class="qa">
+      <summary>¿Hay app para iPhone y iPad?</summary>
+      <p>Sí: FPV DVR Enhancer Pro, en la App Store. Usa el mismo motor que la web y funciona totalmente sin conexión: límpialo en el campo nada más aterrizar, sin cobertura, y compártelo cuando vuelvas a tener señal. La app es de pago; la web sigue siendo gratis.</p>
+      <p><a href="https://apps.apple.com/app/id6837929910" target="_blank" rel="noopener">Ver en la App Store</a></p>
+    </details>
+    <details class="qa">
+      <summary>¿Y el vídeo digital (DJI, Walksnail, HDZero)?</summary>
+      <p>Sí, para el DVR de las gafas. Al abrir un vídeo de DJI o Walksnail se elige solo el modo Digital: no se limpia nada (la imagen ya llega limpia), y tienes color, efecto filtro ND, cámara lenta con rampas y recorte sin recodificar. También puedes elegirlo a mano en Imagen → Fuente.</p>
+    </details>
+  </div>
+</section>
+
+<div class="app" id="app">
+  <header class="top">
+    <a class="brand" id="brandHome" href="/" title="Página principal">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#15181e"/><path d="M12 40 L24 24 L34 36 L42 28 L52 40" stroke="#ff7a45" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="46" cy="18" r="5" fill="#37d6c4"/></svg>
+      FPV DVR Enhancer <small id="brandMode">analógico</small>
+    </a>
+    <div class="filename" id="fileName">Sin vídeo cargado</div>
+    <a class="btn ghost lang" id="langSwitch" data-lang-switch href="/es" title="Ver en español">ES</a>
+    <a class="btn ghost kofi" href="https://ko-fi.com/algranoconpablo" target="_blank" rel="noopener" title="Si te sirve la herramienta, invítame a un café en Ko-fi">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a3 3 0 0 1 0 6h-1M3 8h14v7a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM7 3v2M11 3v2"/></svg>
+      <span>Invítame a un café</span>
+    </a>
+    <span class="pill hidden" id="codecPill"></span>
+    <button class="btn ghost" id="btnOpen" title="Abrir otro vídeo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      Abrir
+    </button>
+    <button class="btn primary" id="btnExport" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>
+      Exportar MP4
+    </button>
+  </header>
+
+  <div class="main">
+    <section class="stage">
+      <div class="viewport" id="viewport">
+        <div class="canvas-wrap hidden" id="canvasWrap">
+          <canvas id="view"></canvas>
+          <div class="split" id="split"><div class="split-handle" id="splitHandle" title="Arrastra para comparar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></div></div>
+          <span class="tag left" id="tagBefore">Antes</span>
+          <span class="tag right" id="tagAfter">Después</span>
+          <div class="hud" id="hud"></div>
+          <div class="hud hud-play hidden" id="hudPlay">Reproduciendo a menos resolución para ir fluido · en pausa y al exportar, calidad completa</div>
+        </div>
+        <div class="drop" id="drop">
+          <div>
+            <div class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M20 16v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3"/></svg></div>
+            <h2>Suelta aquí el vídeo de tus gafas</h2>
+            <p>El vídeo grabado en tus gafas: analógico (MP4, TS o AVI de las gafas o del DVR) o digital (DVR de las gafas DJI o Walksnail). Lo verás mejorado al momento y lo exportas listo para Reels, TikTok o Shorts. ¿Tienes también el de la cámara (O4 Pro, GoPro…)? Se añade después, en Imagen.</p>
+            <div class="features"><span>Analógico: denoise temporal con compensación de movimiento</span><span>Anti-arcoíris</span><span>Fotogramas rotos reparados</span><span>Digital: filtro ND, cámara lenta</span><span>Formatos para redes</span></div>
+            <button class="btn primary" id="btnPick">Elegir archivo</button>
+            <div class="fine">Todo se procesa en tu navegador. Nada se sube a ningún servidor.</div>
+          </div>
+        </div>
+        <div class="scan-badge hidden" id="scanBadge"><div class="spinner"></div><span id="scanBadgeText">Analizando la señal…</span></div>
+        <div class="busy hidden" id="busy"><div><div class="spinner"></div><span id="busyText">Analizando…</span></div></div>
+      </div>
+
+      <div class="transport" id="transport">
+        <button class="btn icon ghost" id="btnPrev" title="Fotograma anterior (←)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5v14M18 6l-8 6 8 6z"/></svg></button>
+        <button class="btn icon" id="btnPlay" title="Reproducir / pausar (espacio). Al reproducir, la vista previa va a menos resolución para ir fluida; en pausa y en el vídeo exportado se ve con la calidad completa."><svg id="icoPlay" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg><svg id="icoPause" class="hidden" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+        <button class="btn icon ghost" id="btnNext" title="Fotograma siguiente (→)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 5v14M6 6l8 6-8 6z"/></svg></button>
+        <button class="btn icon ghost on" id="btnLoop" title="Bucle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg></button>
+        <button class="btn ghost snd" id="btnMute" title="Escuchar el audio (limpio u original, según la pestaña Audio)"><svg id="icoMuted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4zM23 9l-6 6M17 9l6 6"/></svg><svg id="icoSound" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg><span id="sndLabel">Sonido</span><span class="vu hidden" id="vu"><i id="vuBar"></i></span></button>
+        <span class="time"><b id="tCur">0:00.00</b> / <span id="tDur">0:00.00</span></span>
+        <span class="spacer"></span>
+        <button class="btn ghost" id="btnSegCut" title="Tramo: dentro de un tramo lo divide en el cursor (para poner una parte a otra velocidad); fuera, crea uno nuevo (N). Los tramos se exportan unidos">✂ Tramo</button>
+        <button class="btn ghost hidden" id="btnSegBest" title="Mejores momentos: un tramo de ~4 s con cada uno (marcados con ▲ en la línea de tiempo). Pulsa otra vez para volver a tus tramos">▲ Momentos</button>
+        <button class="btn ghost hidden" id="btnSegDel" title="Quitar el tramo seleccionado">× Tramo</button>
+        <label class="seg-rate" title="Velocidad del tramo seleccionado: cámara lenta (25–75 %), acelerado (125–200 %) o hyperlapse (400 %, 800 %)"><span>Velocidad</span>
+          <select id="segRate"><option value="0.25">25 %</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1" selected>100 %</option><option value="1.25">125 %</option><option value="1.5">150 %</option><option value="2">200 %</option><option value="4">400 %</option><option value="8">800 %</option></select></label>
+        <button class="btn on" id="btnCompare" title="Comparar antes / después (C)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg>Comparar</button>
+      </div>
+      <div class="timeline-wrap">
+        <div class="tl-row"><span class="tl-name" id="tlMainName">Gafas</span>
+        <div class="timeline" id="timeline">
+          <div id="tlSegs"></div>
+          <div id="tlMarks"></div>
+          <div class="tl-range" id="tlRange"></div>
+          <div class="tl-handle" id="tlIn" title="Inicio"></div>
+          <div class="tl-handle" id="tlOut" title="Fin"></div>
+          <canvas class="tl-health" id="tlHealth"></canvas>
+          <div class="tl-head" id="tlHead"></div>
+        </div></div>
+        <div class="tl-row hidden" id="tlBRow"><span class="tl-name">Piloto</span>
+        <div class="timeline b" id="tlB">
+          <div class="tl-clip" id="tlBClip" title="Arrastra el centro para sincronizar y los extremos para recortar"><i class="tl-trim l" data-edge="in"></i><span id="tlBLabel"></span><i class="tl-trim r" data-edge="out"></i></div>
+          <div class="tl-bmask" id="tlBMask"></div>
+          <div class="tl-head" id="tlBHead"></div>
+        </div></div>
+        <div class="tl-row hidden" id="tlGRow"><span class="tl-name">GPS</span>
+        <div class="timeline b" id="tlG">
+          <div class="tl-clip" id="tlGClip" title="Arrastra para sincronizar el GPS de las gafas con el vídeo de la cámara"><span id="tlGLabel"></span></div>
+          <div class="tl-head" id="tlGHead"></div>
+        </div></div>
+        <div class="sig-row hidden" id="sigRow">
+          <span id="sigStatus">Analizando la señal…</span>
+          <span class="sig-legend"><i style="background:#fbbf24"></i>dudosa<i style="background:#ff5d6c"></i>rota</span>
+          <span class="spacer" style="flex:1"></span>
+          <button class="btn ghost" id="btnBadPrev" title="Tramo con fallos anterior">◀ fallo</button>
+          <button class="btn ghost" id="btnBadNext" title="Siguiente tramo con fallos">fallo ▶</button>
+        </div>
+        <div class="tl-labels" style="margin-left:66px"><span>Inicio <span class="accent" id="lblIn">0:00.00</span></span><span id="lblLen">Duración 0:00.00</span><span>Fin <span class="accent" id="lblOut">0:00.00</span></span></div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="tabs" role="tablist">
+        <button class="active" data-tab="image">Imagen</button>
+        <button data-tab="format">Formato</button>
+        <button data-tab="pilot">GPS</button>
+        <button data-tab="audio">Audio<sup class="beta">beta</sup></button>
+        <button data-tab="export">Exportar</button>
+      </div>
+      <div class="panel-body">
+        <!-- ============ Imagen ============ -->
+        <div data-pane="image">
+          <div class="section hidden cam-card" id="camSec">
+            <div class="cam-head">
+              <div class="cam-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div>
+              <div class="cam-main"><b>Vídeo de la cámara <sup class="beta">beta</sup><i class="info" tabindex="0" data-tip="¿Has grabado también con la cámara del dron (DJI O4 Pro, GoPro…)? Pon su vídeo en lugar del de las gafas: el GPS se sigue leyendo del DVR de las gafas y el minimapa, el perfil, el velocímetro y el vuelo 3D van sobre la imagen de la cámara. Después ajusta el estilo aquí. Para sincronizar, arrastra la barra GPS de la línea de tiempo.">i</i></b><small id="camSub">O4 Pro, GoPro…: mejor imagen, con el GPS de tus gafas</small></div>
+            </div>
+            <button class="btn primary" id="camBtn" style="width:100%">Elegir el vídeo de la cámara…</button>
+            <input type="file" id="camInput" accept="video/mp4,video/quicktime,video/*,.mp4,.mov,.MP4,.MOV" hidden>
+            <div class="hidden" id="camOn">
+              <div class="hint" id="teleStatus"></div>
+            </div>
+          </div>
+          <div class="section source-sec">
+            <h3><span>Fuente<i class="info" tabindex="0" data-tip="Qué tipo de vídeo es. Analógico: se limpia (nieve, arcoíris, fotogramas rotos) y se corrige el color. Sin cambios: la imagen se deja tal cual, para vídeo digital (DJI, Walksnail…); formato, cámara del piloto, texto, pegatinas y audio siguen funcionando.">i</i></span></h3>
+            <div class="seg three" id="sourceSeg">
+              <button data-source="analog"><b>Analógico</b>limpiar y corregir</button>
+              <button data-source="digital"><b>Digital</b>color y efectos</button>
+              <button data-source="none"><b>Sin cambios</b>imagen tal cual</button>
+            </div>
+          </div>
+          <div class="section" id="levelSec">
+            <h3><span>Señal<i class="info" tabindex="0" data-tip="Cuánto hay que limpiar. Se elige sola al analizar el vídeo (nieve y fallos de recepción); puedes cambiarla. Fija todos los controles de limpieza a la vez.">i</i></span><span class="tagline" id="levelTag"></span></h3>
+            <div class="seg three" id="levelSeg">
+              <button data-level="light"><b>Ligera</b>buena señal</button>
+              <button data-level="normal"><b>Normal</b>algo de nieve</button>
+              <button data-level="bad"><b>Mala</b>mucha nieve</button>
+            </div>
+          </div>
+          <div class="section">
+            <h3>Estilo</h3>
+            <div class="seg three" id="styleSeg">
+              <button data-style="natural"><b>Natural</b>limpio y fiel</button>
+              <button data-style="vivid"><b>Vivo</b>para redes</button>
+              <button data-style="retro"><b>Retro</b>look analógico</button>
+            </div>
+            <div class="row" style="margin-bottom:2px"><label>Intensidad del estilo</label><input type="range" id="styleAmt" min="0" max="1" step="0.01"><input type="number" id="styleAmtNum" min="0" max="1" step="0.01"></div>
+          </div>
+          <div class="section digital-only" id="fxSec">
+            <h3><span>Efectos</span></h3>
+            <div class="row"><label><span>Filtro ND<i class="info" tabindex="0" data-tip="Desenfoque de movimiento, como si hubieras volado con un filtro ND: el vídeo se ve más fluido y cinematográfico. 50 % equivale a la obturación de 180° del cine. El OSD no se desenfoca. Ojo: con el efecto, exportar tarda más (unas 2–3 veces).">i</i></span></label><input type="range" id="ndAmt" min="0" max="1" step="0.05"><input type="number" id="ndAmtNum" min="0" max="1" step="0.05"></div>
+            <div class="row"><label><span>Brillo en las luces<i class="info" tabindex="0" data-tip="Las luces fuertes (sol, cielo, reflejos en el agua) brillan como en el cine. Mist: como un filtro de difusión, un brillo suave y blanco que baja un poco el contraste. Halación: como la película CineStill, un halo rojizo alrededor de las luces. El OSD no brilla.">i</i></span></label><input type="range" id="glowAmt" min="0" max="1" step="0.05"><input type="number" id="glowAmtNum" min="0" max="1" step="0.05"></div>
+            <div class="seg two" id="glowSeg">
+              <button data-glow="mist"><b>Mist</b>brillo suave</button>
+              <button data-glow="halo"><b>Halación</b>halo rojizo</button>
+            </div>
+            <div class="row"><label><span>Reducir grano<i class="info" tabindex="0" data-tip="Quita el grano y el ruido de los vídeos con poca luz (interiores, atardecer) combinando cada fotograma con los anteriores, siguiendo el movimiento: el detalle se conserva. Exportar tarda más.">i</i></span></label><input type="range" id="dnAmt" min="0" max="1" step="0.05"><input type="number" id="dnAmtNum" min="0" max="1" step="0.05"></div>
+          </div>
+          <details class="adv" id="advImage">
+            <summary>Ajustes avanzados <span class="tagline custom hidden" id="customTag">personalizado</span></summary>
+            <div class="section" id="grp-clean"><h3>Limpieza</h3></div>
+            <div class="section" id="grp-color"><h3>Color</h3></div>
+            <div class="section" id="grp-detail"><h3>Detalle</h3></div>
+            <div class="section" id="grp-look"><h3>Look</h3></div>
+            <div class="section">
+              <h3>Mis presets</h3>
+              <div class="presets" id="presets"></div>
+              <div class="save-row">
+                <input id="presetName" placeholder="Nombre del preset" maxlength="24">
+                <button class="btn" id="btnSavePreset">Guardar</button>
+              </div>
+              <button class="btn ghost hidden" id="btnResetAll" style="margin-top:10px;width:100%" title="Descarta lo que has cambiado en Ajustes avanzados y vuelve a los valores de la Señal y el Estilo elegidos arriba">Deshacer mis ajustes (volver a Señal + Estilo)</button>
+            </div>
+          </details>
+        </div>
+
+        <!-- ============ Formato ============ -->
+        <div data-pane="format" class="hidden">
+          <div class="section">
+            <h3><span>Salida<i class="info" tabindex="0" data-tip="La forma del vídeo. Recortar a otro formato puede cortar el OSD: «Encajar» mantiene la imagen completa y rellena con fondo desenfocado. El tamaño (720p, 1080p, 2K) se elige en Exportar.">i</i></span></h3>
+            <div class="seg five" id="fmtSeg">
+              <button data-fmt="orig"><span class="shape" style="width:26px;height:19px;margin-top:2.5px;margin-bottom:8.5px"></span><b>Original</b></button>
+              <button data-fmt="16x9"><span class="shape" style="width:30px;height:17px;margin-top:3.5px;margin-bottom:9.5px"></span><b>16:9</b></button>
+              <button data-fmt="4x3"><span class="shape" style="width:24px;height:18px;margin-top:3px;margin-bottom:9px"></span><b>4:3</b></button>
+              <button data-fmt="9x16"><span class="shape" style="width:13px;height:22px;margin-top:1px;margin-bottom:7px"></span><b>9:16</b></button>
+              <button data-fmt="4x5"><span class="shape" style="width:18px;height:22px;margin-top:1px;margin-bottom:7px"></span><b>4:5</b></button>
+            </div>
+            <div class="hint" id="fmtSize"></div>
+          </div>
+          <div class="section" id="framingSection">
+            <h3><span>Encuadre<i class="info" tabindex="0" data-tip="Rellenar: la imagen ocupa todo el formato y se recortan los lados (puede cortar el OSD). Encajar: se ve la imagen completa y el hueco se rellena con fondo desenfocado.">i</i></span> <button class="btn ghost" id="btnResetFrame" style="height:24px;padding:0 8px;font-size:11px">Centrar</button></h3>
+            <div class="seg two" id="fitSeg">
+              <button data-fit="fill"><b>Rellenar</b>recorta los lados</button>
+              <button data-fit="fit"><b>Encajar</b>imagen completa</button>
+            </div>
+            <label class="toggle" id="blurBgToggle"><span>Fondo desenfocado</span><span class="switch"><input type="checkbox" id="blurBg"><i></i></span></label>
+            <div class="row" id="zoomRow"><label>Zoom</label><input type="range" id="zoom" min="1" max="3" step="0.01"><input type="number" id="zoomNum" min="1" max="3" step="0.01"></div>
+          </div>
+          <div class="section" id="lensSec">
+            <h3><span>Lente<i class="info" tabindex="0" data-tip="Endereza las líneas que curva una lente muy angular (como la de la DJI O4); cuanto más, más rectas y algo más de zoom. A 0,5 sigue siendo gran angular. Si el vídeo lleva OSD, sus letras de los bordes también se deforman.">i</i></span></h3>
+            <div class="row"><label>Corregir ojo de pez</label><input type="range" id="lens" min="0" max="1" step="0.05"><input type="number" id="lensNum" min="0" max="1" step="0.05"></div>
+          </div>
+          <div class="section" id="pilotSec">
+            <div class="add-row">
+              <div class="bthumb" id="bThumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3"/></svg></div>
+              <div class="add-main"><b>Cámara del piloto</b><small id="bInfo">Carga primero el DVR de las gafas.</small></div>
+              <button class="btn" id="btnB">Elegir vídeo…</button>
+              <button class="btn ghost hidden" id="btnBDel">Quitar</button>
+            </div>
+          </div>
+          <div class="section">
+            <h3>Marca</h3>
+            <div class="logo-row">
+              <div class="logo-prev" id="logoPrev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="9" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></div>
+              <div style="display:grid;gap:6px;flex:1">
+                <button class="btn" id="btnLogo">Añadir logo o avatar…</button>
+                <button class="btn ghost hidden" id="btnLogoDel" style="height:28px">Quitar logo</button>
+              </div>
+            </div>
+            <div id="logoOpts" class="hidden">
+              <div class="seg" id="logoCorner" style="grid-template-columns:repeat(4,1fr)">
+                <button data-corner="tl" title="Arriba izquierda"><b>↖</b></button>
+                <button data-corner="tr" title="Arriba derecha"><b>↗</b></button>
+                <button data-corner="bl" title="Abajo izquierda"><b>↙</b></button>
+                <button data-corner="br" title="Abajo derecha"><b>↘</b></button>
+              </div>
+              <div class="row"><label>Tamaño</label><input type="range" id="logoSize" min="0.05" max="0.3" step="0.005"><input type="number" id="logoSizeNum" min="0.05" max="0.3" step="0.005"></div>
+              <div class="row"><label>Margen</label><input type="range" id="logoMargin" min="0" max="0.12" step="0.005"><input type="number" id="logoMarginNum" min="0" max="0.12" step="0.005"></div>
+              <label class="toggle"><span>Borde blanco</span><span class="switch"><input type="checkbox" id="logoRing"><i></i></span></label>
+            </div>
+            <input type="file" id="logoInput" accept="image/*" hidden>
+          </div>
+          <div class="section">
+            <h3>Texto y pegatinas</h3>
+            <div class="seg three" id="textAdd">
+              <button data-tpl="top"><b>Título</b>arriba</button>
+              <button data-tpl="bottom"><b>Pie</b>abajo</button>
+              <button data-tpl="free"><b>Texto</b>libre</button>
+            </div>
+            <div class="seg-label">Pegatinas</div>
+            <div class="sticker-gallery" id="stickerGallery"></div>
+            <input type="file" id="stickerInput" accept="image/png,image/webp,image/*" hidden>
+            <div id="textList"></div>
+          </div>
+          <details class="adv">
+            <summary>Ajustes avanzados</summary>
+          <div class="section">
+            <h3><span>Cámara<i class="info" tabindex="0" data-tip="Relación de aspecto de tu cámara FPV. La señal analógica siempre es 4:3; las cámaras 16:9 la mandan comprimida en horizontal. Si los círculos salen como óvalos o la imagen se ve estirada, cambia esto.">i</i></span></h3>
+            <div class="seg three" id="aspectSeg">
+              <button data-aspect="native"><b>Tal cual</b>sin corregir</button>
+              <button data-aspect="16:9"><b>16:9</b>cámara ancha</button>
+              <button data-aspect="4:3"><b>4:3</b>cámara clásica</button>
+            </div>
+          </div>
+          <div class="section">
+            <h3><span>Recorte de barras<i class="info" tabindex="0" data-tip="Píxeles negros que se quitan de cada lado (las barras que añaden las gafas al grabar). Se detectan solos al cargar el vídeo; ajústalo si queda un borde negro.">i</i></span> <button class="btn ghost" id="btnAutoCrop" style="height:24px;padding:0 8px;font-size:11px">Detectar</button></h3>
+            <div class="crop-grid">
+              <label>Izquierda<input type="number" id="cropL" min="0" step="2"></label>
+              <label>Derecha<input type="number" id="cropR" min="0" step="2"></label>
+              <label>Arriba<input type="number" id="cropT" min="0" step="2"></label>
+              <label>Abajo<input type="number" id="cropB" min="0" step="2"></label>
+            </div>
+            <div class="row"><label><span>Desfase de croma (px)<i class="info" tabindex="0" data-tip="En analógico el color viaja con menos resolución que la imagen y a veces llega desplazado unos píxeles en horizontal: se ve como un halo de color pegado a un lado de los objetos. Muévelo hasta que el color encaje con los bordes. 0 = sin corrección manual (el filtro de croma ya alinea buena parte por sí solo).">i</i></span></label><input type="range" id="cshift" min="-4" max="4" step="0.25"><input type="number" id="cshiftNum" min="-4" max="4" step="0.25"></div>
+          </div>
+          </details>
+        </div>
+
+        <!-- ============ Piloto ============ -->
+        <div data-pane="pilot" class="hidden">
+          <!-- Añadir al vídeo: cada fila se activa; solo lo activo muestra sus ajustes -->
+          <div class="section">
+            <div id="rowMap" class="hidden">
+              <label class="toggle add-row"><span><b>Minimapa</b> <sup class="beta">beta</sup></span><span class="switch"><input type="checkbox" id="mapOn"><i></i></span></label>
+              <div class="sub-opts hidden" id="mapOpts">
+                <div class="row"><label>Tamaño</label><input type="range" id="mapSize" min="0.15" max="0.5" step="0.01"><input type="number" id="mapSizeNum" min="0.15" max="0.5" step="0.01"></div>
+                <div class="row"><label><span>Zoom<i class="info" tabindex="0" data-tip="Más a la derecha, más cerca. El minimapa ya se aleja solo cuando vas rápido; esto lo acerca o aleja todo.">i</i></span></label><input type="range" id="mapZoom" min="0.3" max="4" step="0.05"><input type="number" id="mapZoomNum" min="0.3" max="4" step="0.05"></div>
+                <p class="hint">Arrástralo en la vista previa · <button class="linkbtn" id="mapAutoPos">Colocar automáticamente</button></p>
+                <details class="adv">
+                  <summary>Más ajustes</summary>
+                <label class="toggle"><span>Relieve</span><span class="switch"><input type="checkbox" id="mapBg"><i></i></span></label>
+                  <label class="toggle"><span>Norte arriba<small>Si está apagado, el mapa gira con el rumbo del dron</small></span><span class="switch"><input type="checkbox" id="mapNorth"><i></i></span></label>
+                </details>
+              </div>
+              <label class="toggle add-row hidden" id="profRow"><span><b>Perfil de altitud</b> <sup class="beta">beta</sup></span><span class="switch"><input type="checkbox" id="profOn"><i></i></span></label>
+              <div class="sub-opts hidden" id="profOpts">
+                <div class="row" id="profSizeRow"><label>Tamaño</label><input type="range" id="profSize" min="0.5" max="1.8" step="0.05"><input type="number" id="profSizeNum" min="0.5" max="1.8" step="0.05"></div>
+                <p class="hint" id="profHint">Arrástralo en la vista previa · <button class="linkbtn" id="profReset">Volver abajo</button></p>
+              </div>
+              <label class="toggle add-row hidden" id="spdRow"><span><b>Velocímetro</b> <sup class="beta">beta</sup></span><span class="switch"><input type="checkbox" id="spdOn"><i></i></span></label>
+              <div class="sub-opts hidden" id="spdOpts">
+                <div class="row" id="spdSizeRow"><label>Tamaño</label><input type="range" id="spdSize" min="0.5" max="1.8" step="0.05"><input type="number" id="spdSizeNum" min="0.5" max="1.8" step="0.05"></div>
+                <p class="hint" id="spdHint">Arrástralo en la vista previa · <button class="linkbtn" id="spdReset">Volver a la esquina</button></p>
+              </div>
+              <!-- EXPERIMENTO: puntos de interés (necesita internet) -->
+              <label class="toggle add-row hidden" id="poiRow"><span><b>Puntos de interés</b> <sup class="beta">exp.</sup><i class="info" tabindex="0" data-tip="Muy experimental: puede fallar y está a medio hacer.">i</i><small>Necesita internet</small></span><span class="switch"><input type="checkbox" id="poiOn"><i></i></span></label>
+              <p class="hint poi-status" id="poiStatus"></p>
+              <div class="sub-opts hidden" id="poiOpts">
+                <div id="poiList" class="poi-list"></div>
+                <details class="adv">
+                  <summary>En el vídeo</summary>
+                  <label class="toggle"><span>Brújula con los puntos</span><span class="switch"><input type="checkbox" id="poiCompass"><i></i></span></label>
+                  <label class="toggle"><span>Etiquetas en la imagen<small>Aproximadas: se colocan según el rumbo del dron</small></span><span class="switch"><input type="checkbox" id="poiAr"><i></i></span></label>
+                  <label class="toggle"><span>Aviso al pasar cerca</span><span class="switch"><input type="checkbox" id="poiNear"><i></i></span></label>
+                  <label class="toggle"><span>En el minimapa</span><span class="switch"><input type="checkbox" id="poiMini"><i></i></span></label>
+                  <div class="row"><label><span>Ángulo de la cámara<i class="info" tabindex="0" data-tip="Campo de visión horizontal de la cámara FPV, en grados. Si las etiquetas se van hacia los lados más que el sitio real, súbelo; si se quedan cortas, bájalo.">i</i></span></label><input type="range" id="poiFov" min="70" max="170" step="5" value="120"></div>
+                  <div class="row"><label><span>Altura del horizonte<i class="info" tabindex="0" data-tip="Dónde queda el horizonte en la imagen (0 arriba, 1 abajo). Depende de la inclinación de la cámara y de lo rápido que vueles.">i</i></span></label><input type="range" id="poiHorizon" min="0.2" max="0.8" step="0.01" value="0.5"></div>
+                </details>
+                <p class="hint">Solo se envía la zona del vuelo para buscar los puntos; el vídeo no sale de tu equipo.</p>
+              </div>
+              <div class="hint" id="mapStatus"></div>
+            </div>
+            <label class="toggle add-row hidden" id="row3d"><span><b>Vuelo 3D</b> <sup class="beta">beta</sup></span><span class="switch"><input type="checkbox" id="on3d"><i></i></span></label>
+            <input type="file" id="bInput" accept="video/mp4,video/quicktime,video/*,.mp4,.mov,.m4v,.MP4,.MOV,.M4V" hidden>
+          </div>
+
+          <!-- Segunda vista (piloto o 3D): colocación -->
+          <div id="bOpts" class="hidden">
+            <div class="section">
+              <h3 class="hidden" id="bOptsTitle">Cámara del piloto</h3>
+              <div class="seg hidden" id="cam3dSeg" style="grid-template-columns:repeat(3,1fr)">
+              <button data-cam="chase"><b>Persecución</b></button>
+              <button data-cam="high"><b>Alta</b></button>
+              <button data-cam="top"><b>Cenital</b></button>
+            </div>
+              <div class="seg two" id="bLayoutSeg">
+                <button data-bl="stack"><b>Apilado</b>uno encima</button>
+                <button data-bl="pip"><b>Recuadro</b>encima del vuelo</button>
+              </div>
+              <div class="row" id="bStackSizeRow"><label><span>Tamaño<i class="info" tabindex="0" data-tip="Superficie de la cámara del piloto respecto al vídeo del vuelo. Siempre se ve entera (sin recortar) y más pequeña que el vuelo.">i</i></span></label><input type="range" id="bStackSize" min="0.3" max="0.9" step="0.01"><input type="number" id="bStackSizeNum" min="0.3" max="0.9" step="0.01"></div>
+              <div class="row" id="bPipSizeRow"><label>Tamaño</label><input type="range" id="bSize" min="0.15" max="0.6" step="0.01"><input type="number" id="bSizeNum" min="0.15" max="0.6" step="0.01"></div>
+              <details class="adv" id="bLook">
+                <summary id="bLookSum">Más ajustes</summary>
+                <label class="toggle hidden" id="bg3dRow"><span>Relieve</span><span class="switch"><input type="checkbox" id="bg3d"><i></i></span></label>
+                <label class="toggle hidden" id="data3dRow"><span>Velocidad, distancia y altura</span><span class="switch"><input type="checkbox" id="data3d"><i></i></span></label>
+                <label class="toggle hidden" id="alt3dRow"><span>Altura del OSD</span><span class="switch"><input type="checkbox" id="alt3d"><i></i></span></label>
+                <div id="bPipOpts"><p class="hint">Arrástralo en la vista previa · <button class="linkbtn" id="bCornerReset">Volver a la esquina</button></p></div>
+                <label class="toggle" id="bFirstToggle"><span id="bFirstLabel">Piloto arriba</span><span class="switch"><input type="checkbox" id="bFirst"><i></i></span></label>
+                <button class="btn" id="btnBFit" style="width:100%;margin-bottom:10px">Ajustar al DVR (sin franjas, OSD completo)</button>
+                <div class="row" id="bSplitRow"><label><span>Espacio para las gafas<i class="info" tabindex="0" data-tip="Altura máxima para el vídeo del vuelo. Con Encajar (Formato) se ve completo con su OSD y no pasa del ancho; con Rellenar ocupa toda esta franja recortando los lados.">i</i></span></label><input type="range" id="bSplit" min="0.25" max="0.8" step="0.01"><input type="number" id="bSplitNum" min="0.25" max="0.8" step="0.01"></div>
+                <label class="toggle"><span>Aspecto analógico</span><span class="switch"><input type="checkbox" id="bAnalog"><i></i></span></label>
+                <div class="row"><label>Redondeo</label><input type="range" id="bRadius" min="0" max="0.2" step="0.005"><input type="number" id="bRadiusNum" min="0" max="0.2" step="0.005"></div>
+                <div class="row" id="bPipLook"><label><span>Difuminado del borde<i class="info" tabindex="0" data-tip="0 = borde nítido. Al subirlo, el recuadro se funde poco a poco con la imagen del DVR en lugar de cortarse de golpe.">i</i></span></label><input type="range" id="bFeather" min="0" max="1" step="0.01"><input type="number" id="bFeatherNum" min="0" max="1" step="0.01"></div>
+                <div class="row"><label><span>Zoom de la cámara<i class="info" tabindex="0" data-tip="Amplía la cámara del piloto dentro de su recuadro. Arrastra sobre ella en el visor para reencuadrarla.">i</i></span></label><input type="range" id="bZoom" min="1" max="3" step="0.01"><input type="number" id="bZoomNum" min="1" max="3" step="0.01"></div>
+              </details>
+            </div>
+            <div class="section" id="bSyncSec">
+              <h3><span>Sincronización<i class="info" tabindex="0" data-tip="Desplaza la cámara del piloto en el tiempo hasta que coincida con el DVR. Busca un momento fácil de reconocer: el despegue, un golpe de stick, un flip. Arrastra la barra Piloto de la línea de tiempo o usa los botones.">i</i></span></h3>
+              <div class="offset" id="bOffset">+0.000 s</div>
+              <div class="sync-row">
+                <button class="btn" data-nudge="-1">−1 s</button>
+                <button class="btn" data-nudge="-0.1">−0.1</button>
+                <button class="btn" data-nudge="-1f">−1 fot.</button>
+                <button class="btn" data-nudge="1f">+1 fot.</button>
+                <button class="btn" data-nudge="0.1">+0.1</button>
+                <button class="btn" data-nudge="1">+1 s</button>
+              </div>
+              <div class="row bpos-row"><label><span>Momento del piloto<i class="info" tabindex="0" data-tip="Recorre todo el vídeo del piloto con el DVR quieto. Pausa el DVR en algo reconocible (despegue, flip…) y mueve esto hasta ver ese mismo instante en la cámara del piloto: quedan sincronizados.">i</i></span><b id="bPosNum">0:00.0</b></label><input type="range" id="bPos" min="0" max="1" step="0.0167" value="0"></div>
+            </div>
+            <details class="section adv" id="bTrimWrap"><summary>Recortar el vídeo del piloto</summary>
+            <div class="section" id="bTrimSec">
+              <h3><span>Recorte del piloto<i class="info" tabindex="0" data-tip="Qué parte del vídeo del piloto se usa. Fuera de ella, en recuadro la cámara desaparece y apilada se queda en el último fotograma; su audio se corta. También puedes arrastrar los extremos de la barra Piloto.">i</i></span></h3>
+              <div class="sync-row two">
+                <button class="btn" id="btnBIn">Piloto empieza aquí</button>
+                <button class="btn" id="btnBOut">Piloto termina aquí</button>
+              </div>
+              <div class="hint"><span id="bRangeInfo">Se usa todo el vídeo del piloto</span> <button class="linkbtn hidden" id="btnBTrimClear">Quitar recorte</button></div>
+            </div>
+            </details>
+          </div>
+
+          <!-- Marcas en el tiempo: siempre (con o sin GPS, sin internet) -->
+          <div class="section" id="markSection">
+            <h3><span>Marcas<i class="info" tabindex="0" data-tip="Un nombre en un momento del vídeo («the gap», «primer intento»…). Sale en el vídeo unos segundos. Si el vídeo tiene GPS, también en el minimapa y en el vuelo 3D.">i</i></span></h3>
+            <div class="poi-add"><input type="text" id="markName" placeholder="Nombre (p. ej. «the gap»)" maxlength="40"><button class="btn primary" id="markAdd">Marcar aquí</button></div>
+            <p class="hint" id="markHint">Pon el vídeo en el momento que quieras, escribe un nombre y pulsa «Marcar aquí».</p>
+            <div id="markList" class="poi-list"></div>
+          </div>
+
+          <!-- Minimapa GPS (experimental) -->
+          <div id="mapSection" class="hidden">
+            <div class="section" id="mapNeed"><details class="adv">
+              <summary>Cómo activarlo</summary>
+              <ol class="hint how-to">
+                <li>Un GPS en el dron, con señal (6 satélites o más) antes de armar.</li>
+                <li>En Betaflight, pestaña OSD, activa «GPS latitude» y «GPS longitude». Con gafas DJI vale el formato por defecto (LAT/LON con decimales). En analógico, de momento, elige <b>«Using Open Location Code»</b> (Plus Code, algo como 8FH4H597+WFR):
+                  <img src="img/mapa/betaflight-plus-code.png" alt="Betaflight: GPS latitude → Using Open Location Code" loading="lazy"></li>
+                <li>Graba el DVR de las gafas con el OSD.</li>
+              </ol>
+              <p class="hint">Se leen el formato decimal del OSD HD de las gafas DJI y el Plus Code; el decimal del OSD analógico llegará cuando tengamos vídeos de prueba. El vídeo no sale de tu equipo; para el relieve del mapa se descargan datos de elevación de la zona (Mapzen / AWS Terrain Tiles, datos abiertos). Sin conexión, el mapa usa una cuadrícula.</p>
+            </details>
+            <p class="hint" id="gpsReportP">¿Se ve LAT/LON en el OSD y no lo encuentra? <a id="gpsReport" href="/es/guia?kind=gps#es-report" target="_blank" rel="noopener">Mándanos el vídeo</a> y lo arreglamos.</p></div>
+          </div>
+        </div>
+
+        <div data-pane="audio" class="hidden">
+          <div class="beta-note"><b>Beta</b> El audio está en pruebas: puede sonar distinto a lo esperado o fallar en algunos móviles. Si pasa, elige «Sin audio» y cuéntanoslo.</div>
+          <div class="section">
+            <h3>Fuente</h3>
+            <select id="audioSrc" autocomplete="off"><option value="a">Audio de las gafas</option><option value="b" disabled>Audio de la cámara del piloto</option><option value="none" selected>Sin audio</option></select>
+            <div class="row" style="margin-top:8px"><label><span>Canal<i class="info" tabindex="0" data-tip="Algunas gafas graban el micro en un solo canal y estática en el otro. Elige el canal bueno y se usará en los dos lados.">i</i></span></label><select id="audioCh" autocomplete="off" style="grid-column:1/-1"><option value="both">Los dos (estéreo)</option><option value="L">Solo el izquierdo</option><option value="R">Solo el derecho</option></select></div>
+            <div class="hint" style="margin-top:8px">Las gafas graban un zumbido continuo. Si tienes cámara del piloto, su audio suele ser mucho mejor.</div>
+          </div>
+          <div class="section" id="audioProc">
+            <h3><span>Limpieza<i class="info" tabindex="0" data-tip="Aprende el ruido que suena todo el rato (zumbido de las gafas, ventilador, pitido del receptor) y lo resta. Lo que solo suena a ratos (motores, voces, golpes) se conserva.">i</i></span></h3>
+            <label class="toggle"><span>Quitar zumbido de las gafas<small>Zumbido y siseo continuos</small></span><span class="switch"><input type="checkbox" id="aNr"><i></i></span></label>
+            <label class="toggle"><span>Quitar viento<small>Golpes de viento del micro de la cámara (GoPro, DJI Action); respeta los motores</small></span><span class="switch"><input type="checkbox" id="aWind"><i></i></span></label>
+            <label class="toggle"><span>Igualar volumen<small>Compresor: sube las partes flojas y contiene los picos</small></span><span class="switch"><input type="checkbox" id="aComp"><i></i></span></label>
+            <label class="toggle"><span>Volumen para redes<small>−14 LUFS, el nivel de Instagram, TikTok y YouTube</small></span><span class="switch"><input type="checkbox" id="aNorm"><i></i></span></label>
+            <div class="row"><label>Volumen (%)</label><input type="range" id="aVol" min="0" max="150" step="5"><input type="number" id="aVolNum" min="0" max="150" step="5"></div>
+            <details class="adv">
+              <summary>Ajustes avanzados</summary>
+            <div class="row"><label><span>Intensidad<i class="info" tabindex="0" data-tip="Más intensidad = el ruido baja más, pero los sonidos débiles pueden sonar algo apagados.">i</i></span></label><input type="range" id="aStr" min="0" max="1" step="0.01"><input type="number" id="aStrNum" min="0" max="1" step="0.01"></div>
+            <div class="row"><label><span>Corte de graves (Hz)<i class="info" tabindex="0" data-tip="Filtro paso alto: quita retumbos y golpes de viento por debajo de esta frecuencia. 0 = desactivado.">i</i></span></label><input type="range" id="aHpf" min="0" max="300" step="5"><input type="number" id="aHpfNum" min="0" max="300" step="5"></div>
+            <label class="toggle"><span>Atenuar chasquidos<small>Crujidos cortos de interferencia; no toca los motores</small></span><span class="switch"><input type="checkbox" id="aDeclick"><i></i></span></label>
+            <div class="row"><label><span>Intensidad del compresor<i class="info" tabindex="0" data-tip="Con «Igualar volumen» activado. Más intensidad = umbral más bajo y ratio mayor (de 2:1 a 6:1): el volumen queda más parejo, pero suena menos natural.">i</i></span></label><input type="range" id="aCompAmt" min="0" max="1" step="0.05"><input type="number" id="aCompAmtNum" min="0" max="1" step="0.05"></div>
+            </details>
+          </div>
+          <div class="section">
+            <h3>Escucha</h3>
+            <canvas class="wave" id="aWave" width="640" height="172"></canvas>
+            <div class="wave-legend"><span><i style="background:#4a5163"></i>Original</span><span><i style="background:var(--teal)"></i>Procesado</span></div>
+            <div class="audio-status" id="aStatus">Pulsa el altavoz del reproductor para escuchar.</div>
+            <div class="seg two" id="aAB">
+              <button data-ab="orig"><b>Original</b>tal cual</button>
+              <button data-ab="proc"><b>Procesado</b>con limpieza</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ Exportar ============ -->
+        <div data-pane="export" class="hidden">
+          <div class="section hidden" id="fastCopySec">
+            <h3>Exportación rápida</h3>
+            <div class="hint hidden" id="fastCopyWhy"></div>
+            <label class="toggle" id="fastCopyRow"><span>Recortar sin recodificar<small>La imagen no cambia, así que el vídeo se copia tal cual: en segundos y con la calidad y resolución originales. Cada tramo empieza en el fotograma clave anterior (un poco antes del inicio marcado).</small></span><span class="switch"><input type="checkbox" id="fastCopy" checked><i></i></span></label>
+          </div>
+          <div class="section" id="resSec">
+            <h3><span>Resolución<i class="info" tabindex="0" data-tip="720p exporta más rápido (menos píxeles que procesar y codificar) y basta para el móvil. 2K y «Original» (solo con vídeos de más de 1080p) sacan más detalle, más lento.">i</i></span></h3>
+            <div class="seg three" id="resSeg">
+              <button data-res="720"><b>720p</b>más rápida</button>
+              <button data-res="fmt"><b>1080p</b>normal</button>
+              <button data-res="2k"><b>2K</b>más nítida</button>
+              <button data-res="src"><b>Original</b>la del vídeo</button>
+            </div>
+          </div>
+          <div class="section" id="fpsSec">
+            <h3><span>Fotogramas por segundo<i class="info" tabindex="0" data-tip="A 30 fps se codifican la mitad de fotogramas: exporta casi el doble de rápido. Para redes suele bastar; para ver el vuelo fluido, mejor los del vídeo (60).">i</i></span></h3>
+            <div class="seg two" id="fpsSeg">
+              <button data-fps="0"><b>Los del vídeo</b>más fluido</button>
+              <button data-fps="30"><b>30 fps</b>casi el doble de rápida</button>
+            </div>
+          </div>
+          <div class="section" id="qualSec">
+            <h3><span>Calidad<i class="info" tabindex="0" data-tip="Instagram, TikTok y YouTube vuelven a comprimir el vídeo: cuanto mejor llegue, mejor sale. «Alta» es un buen punto medio.">i</i></span></h3>
+            <div class="seg three" id="qualSeg">
+              <button data-mbps="20"><b>Redes</b>20 Mbps</button>
+              <button data-mbps="40"><b>Alta</b>40 Mbps</button>
+              <button data-mbps="80"><b>Máxima</b>80 Mbps</button>
+            </div>
+          </div>
+          <div class="section hidden" id="gSec">
+            <h3><span>Solo gráficos <sup class="beta">beta</sup><i class="info" tabindex="0" data-tip="Un archivo por gráfico, con la duración de la exportación, para ponerlo encima del vídeo de la cámara del dron en tu editor (en el segundo 0). MP4: cada gráfico llena su rectángulo y sirve en cualquier app. MOV transparente: sin fondo, para DaVinci Resolve, Premiere o Final Cut. El vuelo 3D sale siempre en MP4, con su cielo y su terreno.">i</i></span></h3>
+            <div class="seg four" id="gKinds">
+              <button data-gk="mini" class="active"><b>Minimapa</b></button>
+              <button data-gk="prof" class="active"><b>Perfil</b></button>
+              <button data-gk="spd" class="active"><b>Velocidad</b></button>
+              <button data-gk="v3d"><b>3D</b></button>
+            </div>
+            <div class="seg two" id="gFmtSeg" style="margin-top:8px">
+              <button data-gfmt="mp4" class="active"><b>MP4</b>cualquier app</button>
+              <button data-gfmt="mov"><b>MOV transparente</b>editores</button>
+            </div>
+            <p class="hint hidden" id="gMovNote">Para DaVinci Resolve, Premiere o Final Cut: sin fondo, listo para poner encima. El reproductor del ordenador no lo abre (es normal) y pesa más: unos 500 MB por minuto el minimapa.</p>
+            <button class="btn" id="gExport" style="width:100%;margin-top:10px">Exportar gráficos</button>
+          </div>
+          <div class="section">
+            <h3>Resumen</h3>
+            <dl class="kv" id="exportSummary"></dl>
+          </div>
+          <div class="section hidden" id="compatSection">
+            <h3>Compatibilidad</h3>
+            <dl class="kv" id="compat"></dl>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<footer class="site-foot">
+  <span>Hecho por</span>
+  <a href="https://www.instagram.com/captainmarbella/" target="_blank" rel="noopener">@captainmarbella</a>
+  <span class="sep">·</span>
+  <a href="https://ko-fi.com/algranoconpablo" target="_blank" rel="noopener">Ko-fi</a>
+  <span class="sep">·</span>
+  <a href="/guide">Guía</a>
+  <span class="sep">·</span>
+  <a href="/privacy">Privacidad</a>
+  <span class="sep">·</span>
+  <a href="https://github.com/Ledespana/fpv-dvr-enhancer" target="_blank" rel="noopener">Código fuente</a>
+  <span class="sep">·</span>
+  <details class="terms">
+    <summary>Condiciones de uso</summary>
+    <p>Herramienta gratuita, ofrecida tal cual y sin garantías. Los vídeos se procesan en tu dispositivo y no se suben a ningún servidor.</p>
+    <p>Eres responsable del contenido que proceses y de cumplir la normativa de vuelo y de privacidad de tu país.</p>
+  </details>
+</footer>
+
+<div class="modal-bg hidden" id="modal">
+  <div class="modal">
+    <h2 id="mTitle">Exportando…</h2>
+    <p id="mText">Decodificando, procesando y codificando fotograma a fotograma.</p>
+    <div id="mProgress">
+      <div class="bar"><i id="mBar"></i></div>
+      <div class="stats"><span id="mPct">0%</span><span id="mFps"></span><span id="mEta">calculando…</span></div>
+    </div>
+    <p class="m-note hidden" id="mNote">No bloquees el móvil ni cambies de app hasta que termine: si la pantalla se apaga, la exportación se detiene.</p>
+    <pre class="cmd hidden" id="mCmd"></pre>
+    <div class="actions">
+      <button class="btn hidden" id="mCopy">Copiar comando</button>
+      <button class="btn hidden" id="mDl">Descargar archivo</button>
+      <button class="btn primary hidden" id="mSave">Guardar vídeo</button>
+      <button class="btn" id="mCancel">Cancelar</button>
+    </div>
+  </div>
+</div>
+<div class="toasts" id="toasts"></div>
+<input type="file" id="fileInput" accept="video/mp4,video/quicktime,video/mp2t,video/x-msvideo,video/avi,video/*,.mp4,.mov,.m4v,.ts,.m2ts,.mts,.avi,.MP4,.MOV,.M4V,.TS,.M2TS,.MTS,.AVI" hidden>
+<video id="video" playsinline muted preload="auto" crossorigin="anonymous" hidden></video>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

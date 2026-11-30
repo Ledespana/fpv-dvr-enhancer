@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /app
+Disallow: /es/app
+Disallow: /tests/
+
+Sitemap: https://fpv-dvr-enhancer.com/sitemap.xml

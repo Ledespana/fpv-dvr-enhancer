@@ -1,0 +1,111 @@
+[build]
+  publish = "."
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+# Documentos internos del repositorio: la web publica la carpeta entera, así que se ocultan (404)
+[[redirects]]
+  from = "/ROADMAP.md"
+  to = "/no-existe"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/README.md"
+  to = "/no-existe"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/docs/*"
+  to = "/no-existe"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/tests/*"
+  to = "/no-existe"
+  status = 404
+  force = true
+
+# Política de privacidad (la pide la App Store para la app de iPhone)
+[[redirects]]
+  from = "/privacy"
+  to = "/privacy.html"
+  status = 200
+
+[[redirects]]
+  from = "/es/privacidad"
+  to = "/privacy.html#es"
+  status = 301
+
+# Soporte (URL obligatoria en la App Store)
+[[redirects]]
+  from = "/support"
+  to = "/support.html"
+  status = 200
+
+[[redirects]]
+  from = "/es/soporte"
+  to = "/support.html#es"
+  status = 301
+
+# Guía de uso (un solo archivo con inglés y español; el idioma se elige por la ruta)
+[[redirects]]
+  from = "/guide"
+  to = "/guide.html"
+  status = 200
+
+[[redirects]]
+  from = "/es/guia"
+  to = "/guide.html"
+  status = 200
+
+# Inglés en la raíz; español en /es (misma app, el idioma se elige por la ruta).
+# /eng era la dirección de la versión inglesa: redirige a la raíz para no romper enlaces.
+[[redirects]]
+  from = "/eng"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/eng/*"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/es"
+  to = "/index.html"
+  status = 200
+
+# La herramienta a pantalla completa (misma página; el modo se elige por la ruta)
+[[redirects]]
+  from = "/app"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/es/app"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/es/*"
+  to = "/:splat"
+  status = 200
+
+# La herramienta no se indexa (la portada sí)
+[[headers]]
+  for = "/app"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/es/app"
+  [headers.values]
+    X-Robots-Tag = "noindex"
