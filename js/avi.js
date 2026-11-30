@@ -9,12 +9,13 @@
    si no lo hay (gafas apagadas a mitad de grabación) se recorre buscando el siguiente bloque válido. La
    cabecera guarda la velocidad media real (24,7 o 29,9 fps según el archivo), no una fija.
    ========================================================================== */
-import { BlobSink, fixAacMeta } from './salida.js';
+import { BlobSink, aacEncodes, fixAacMeta } from './salida.js';
 import { avcOutput, checkEncoder, encoderError, pickH264, reasonOf } from './h264.js';
 
 const MUXER_URL = new URL('./vendor/mp4-muxer.js', import.meta.url).href;   // mp4-muxer 5.2.2, incluido (sin depender de la CDN)
 const BLOCK = 8 * 1024 * 1024;    // lectura por bloques grandes
 const OUT_RATE = 48000;           // AAC a 48 kHz (los codificadores del sistema no siempre aceptan 8 kHz)
+const NO_SOUND = 'Este navegador no puede convertir el sonido del AVI: se abre sin sonido.';
 
 const fourcc = (b, o) => String.fromCharCode(b[o], b[o + 1], b[o + 2], b[o + 3]);
 const u32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
@@ -231,7 +232,21 @@ function pickVideoConfig(w, h, fps) {
   ]);
 }
 
+/** El MP4 convertido. Si el navegador no sabe codificar el sonido en AAC (Firefox en Linux: dice que sí y falla al
+    codificar, 28/11), sale sin sonido y con el aviso en file.warning en vez de no abrirse. */
 async function aviToMp4(file, onProgress) {
+  try { return await convert(file, onProgress, true); }
+  catch (e) {
+    if (!e || !e.audioFailed) throw e;
+    console.warn('[avi] el codificador de audio falló a mitad; se convierte otra vez sin sonido', e.cause || e);
+    const out = await convert(file, onProgress, false);
+    out.warning = NO_SOUND;
+    return out;
+  }
+}
+const audioFailed = e => Object.assign(new Error('audio: ' + reasonOf(e)), { audioFailed: true, cause: e });
+
+async function convert(file, onProgress, withAudio) {
   if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') throw new Error('Este navegador no puede convertir AVI. Usa Chrome, Edge o Safari actualizados.');
   const r = new Reader(file), size = file.size;
   const info = await readHeader(r, size);
@@ -260,12 +275,12 @@ async function aviToMp4(file, onProgress) {
   const vCfg = await pickVideoConfig(W, H, fps);
   if (!vCfg) throw new Error('Este navegador no puede codificar H.264. Prueba con Chrome o Edge.');
 
-  // Audio: PCM 8/16 bits, A-law o µ-law → AAC (si el navegador sabe); si no, el vídeo sale sin audio
-  let aCfg = null;
+  // Audio: PCM 8/16 bits, A-law o µ-law → AAC (si el navegador sabe de verdad); si no, el vídeo sale sin audio
+  let aCfg = null, warning = '';
   const audioFmtOk = as && (as.format === 6 || as.format === 7 || (as.format === 1 && (as.bits === 8 || as.bits === 16)));
-  if (audioFmtOk && aTag && typeof AudioEncoder !== 'undefined') {
+  if (withAudio && audioFmtOk && aTag) {
     const cfg = { codec: 'mp4a.40.2', sampleRate: OUT_RATE, numberOfChannels: Math.min(2, as.channels || 1), bitrate: 96000 };
-    try { if ((await AudioEncoder.isConfigSupported(cfg)).supported) aCfg = cfg; } catch { /* sin audio */ }
+    if (await aacEncodes(cfg)) aCfg = cfg; else warning = NO_SOUND;
   }
 
   const { Muxer, StreamTarget } = await import(MUXER_URL);
@@ -275,10 +290,10 @@ async function aviToMp4(file, onProgress) {
     video: { codec: 'avc', width: W, height: H },
     audio: aCfg ? { codec: 'aac', sampleRate: OUT_RATE, numberOfChannels: aCfg.numberOfChannels } : undefined,
   });
-  let encErr = null;   // el primer error de cualquiera de los dos codificadores
+  let encErr = null, aErr = null;   // el primer error del codificador de vídeo / del de audio
   const venc = new VideoEncoder({ output: avcOutput(vCfg, (c, m, ts) => muxer.addVideoChunk(c, m, ts)), error: e => { encErr = encErr || encoderError(vCfg.codec, reasonOf(e)); } });
   venc.configure(vCfg);
-  const aenc = aCfg ? new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, fixAacMeta(m)), error: e => { encErr = encErr || e; } }) : null;
+  const aenc = aCfg ? new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, fixAacMeta(m)), error: e => { aErr = aErr || e; } }) : null;
   if (aenc) aenc.configure(aCfg);
   const res = aCfg ? new Resampler(as.sampleRate || 8000, OUT_RATE, aCfg.numberOfChannels) : null;
 
@@ -306,14 +321,16 @@ async function aviToMp4(file, onProgress) {
         const data = new Float32Array(n * planes.length);
         planes.forEach((p, k) => data.set(p, k * n));
         if (encErr) throw encErr;
+        if (aErr || aenc.state !== 'configured') throw audioFailed(aErr || `se cerró (${aenc.state})`);
         const ad = new AudioData({ format: 'f32-planar', sampleRate: OUT_RATE, numberOfFrames: n, numberOfChannels: planes.length, timestamp: Math.round(aSamples / OUT_RATE * 1e6), data });
         aenc.encode(ad); ad.close(); aSamples += n;
       }
     }
     if (bad > total * 0.5) throw new Error('El AVI parece dañado: no se pudo leer la mitad de los fotogramas.');
     await venc.flush().catch(e => { throw encErr || encoderError(vCfg.codec, reasonOf(e)); });
-    if (aenc) await aenc.flush();
+    if (aenc) await aenc.flush().catch(e => { throw audioFailed(aErr || e); });
     if (encErr) throw encErr;
+    if (aErr) throw audioFailed(aErr);
   } finally {
     if (last) last.close();
     if (venc.state !== 'closed') venc.close();
@@ -322,7 +339,9 @@ async function aviToMp4(file, onProgress) {
   muxer.finalize();
   if (onProgress) onProgress(1);
   const name = (file.name || 'video.avi').replace(/\.avi$/i, '') + '.mp4';
-  return new File([sink.blob('video/mp4')], name, { type: 'video/mp4' });
+  const out = new File([sink.blob('video/mp4')], name, { type: 'video/mp4' });
+  if (warning) out.warning = warning;
+  return out;
 }
 
 export { isAviName, looksLikeAvi, aviToMp4 };

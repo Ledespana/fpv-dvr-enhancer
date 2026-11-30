@@ -17,6 +17,11 @@
    9. Firefox 161 en Windows (bugs 2082867 y 2082890): avcC con el primer byte de SPS y PPS repetido (el vídeo solo se
       veía en Firefox: «0xc00d5212» en Windows) y marcas de tiempo desplazadas una duración. AVI y exportación salen con
       el mismo avcC que sin el fallo; con las marcas corregidas, el MP4 estricto de los gráficos se puede escribir.
+  10–12. Firefox en Arch Linux (Fat Shark HDO2, 28/11), con el mensaje de Firefox («EncodingError: The given encoding is
+      not supported.»): el decodificador por hardware dice que sí y falla con el primer fotograma (la exportación
+      fallaba), y el codificador AAC dice que sí y falla al codificar (el AVI no se abría). Ahora: la exportación
+      decodifica sin hardware, el AVI se abre sin sonido con un aviso y la exportación con audio limpio saca el
+      audio original.
 
    Requisitos: Google Chrome y ffmpeg en el PATH. */
 
@@ -139,36 +144,65 @@ const FAKE = (fail: string | null, midAt = 0, reorder: string | null = null, ff1
   }
   window.VideoEncoder = Fake;
 })()`;
+/** Firefox en Linux: hw = el decodificador «prefer-hardware» falla con el primer fotograma; aac = el codificador AAC
+    falla al codificar (tras aacAfter bloques: con 1 pasa la prueba y falla a mitad). Los dos dicen que sí en
+    isConfigSupported. */
+const FAKE_LINUX = (hw: boolean, aac: boolean, aacAfter = 0) => `(() => {
+  const MSG = 'The given encoding is not supported.';
+  const die = o => { if (!o._dying) { o._dying = true; queueMicrotask(() => { if (o.state !== 'closed') { o.close(); o._err(new DOMException(MSG, 'EncodingError')); } }); } };
+  if (${hw}) {
+    const N = VideoDecoder;
+    window.VideoDecoder = class extends N {
+      constructor(init) { super(init); this._err = init.error; }
+      configure(cfg) { this._hw = cfg.hardwareAcceleration === 'prefer-hardware'; super.configure(cfg); }
+      decode(c) { if (!this._hw || this.state === 'closed') return super.decode(c); die(this); }
+      static isConfigSupported(cfg) { return N.isConfigSupported({ ...cfg, hardwareAcceleration: undefined }).then(r => ({ ...r, config: { ...r.config, hardwareAcceleration: cfg.hardwareAcceleration } })); }
+    };
+  }
+  if (${aac}) {
+    const N = AudioEncoder;
+    window.AudioEncoder = class extends N {
+      constructor(init) { super(init); this._err = init.error; }
+      configure(cfg) { this._aac = /^mp4a/.test(cfg.codec); super.configure(cfg); }
+      encode(d) { if (!this._aac || this.state === 'closed' || (this._n = (this._n || 0) + 1) <= ${aacAfter}) return super.encode(d); die(this); }
+    };
+  }
+})()`;
+/** ¿Lleva pista de audio AAC? (caja mp4a) */
+const HAS_AAC = `(b => { for (let i = 0; i + 4 < b.length; i++) if (b[i] === 0x6d && b[i + 1] === 0x70 && b[i + 2] === 0x34 && b[i + 3] === 0x61) return true; return false; })`;
 /** Perfil H.264 del MP4 (byte tras la versión en avcC): 0x64 High, 0x4D Main, 0x42 Baseline. */
 const PROFILE = `(b => { for (let i = 0; i + 8 < b.length; i++) if (b[i] === 0x61 && b[i + 1] === 0x76 && b[i + 2] === 0x63 && b[i + 3] === 0x43) return b[i + 5]; return -1; })`;
 /** El contenido de la caja avcC del MP4, en hexadecimal. */
 const AVCC = `(b => { for (let i = 4; i + 8 < b.length; i++) if (b[i] === 0x61 && b[i + 1] === 0x76 && b[i + 2] === 0x63 && b[i + 3] === 0x43) { const n = ((b[i - 4] << 24) | (b[i - 3] << 16) | (b[i - 2] << 8) | b[i - 1]) - 8; return [...b.subarray(i + 4, i + 4 + n)].map(x => x.toString(16).padStart(2, '0')).join(''); } return ''; })`;
 const NAMES: Record<number, string> = { 0x64: 'High', 0x4D: 'Main', 0x42: 'Baseline' };
 
-async function convertAvi(fail: string | null, midAt = 0, reorder: string | null = null, ff161 = false) {
+async function convertAvi(fail: string | null, midAt = 0, reorder: string | null = null, ff161 = false, linux = '') {
   await send('Page.navigate', { url: `http://127.0.0.1:${port}/blank.html` });
   await waitFor(`document.readyState === 'complete'`, 10);
   await evaluate(FAKE(fail, midAt, reorder, ff161));
+  if (linux) await evaluate(linux);
   return await evaluate<any>(`(async () => {
     const { aviToMp4 } = await import('/js/avi.js');
     const file = new File([await (await fetch('/tests/tmp/h264.avi')).blob()], 'h264.avi');
-    try { const out = await aviToMp4(file), b = new Uint8Array(await out.arrayBuffer()); return { ok: true, profile: ${PROFILE}(b), avcc: ${AVCC}(b), size: out.size }; }
+    try { const out = await aviToMp4(file), b = new Uint8Array(await out.arrayBuffer()); return { ok: true, profile: ${PROFILE}(b), avcc: ${AVCC}(b), size: out.size, aac: ${HAS_AAC}(b), warning: out.warning || '' }; }
     catch (e) { return { ok: false, message: e.message, h264: !!e.h264 }; }
   })()`);
 }
 
-async function exportClip(fail: string | null, reorder: string | null = null, ff161 = false) {
+async function exportClip(fail: string | null, reorder: string | null = null, ff161 = false, linux = '', setup = '') {
   await send('Page.navigate', { url: `http://127.0.0.1:${port}/index.html?src=tests/tmp/h264-clip.mp4` });
   const loaded = await waitFor(`window.__app && __app.state.vw === 640 && __app.renderer && __app.renderer.hasPrev && __app.state.info && __app.health`, 60);
   if (!loaded) return { loaded };
   await evaluate(FAKE(fail, 0, reorder, ff161));
-  await evaluate(`(() => { const s = __app.state; s.segs = [{ a: 0.5, b: 1.5 }]; s.seg = 0; s.tIn = 0.5; s.tOut = 1.5; const a = document.querySelector('#audioSrc'); if (a) { a.value = 'a'; a.dispatchEvent(new Event('change')); } window.__noDownload = true; window.__lastExport = null; document.querySelector('#btnExport').click(); })()`);
+  if (linux) await evaluate(linux);
+  await evaluate(`(() => { const s = __app.state; ${setup} s.segs = [{ a: 0.5, b: 1.5 }]; s.seg = 0; s.tIn = 0.5; s.tOut = 1.5; const a = document.querySelector('#audioSrc'); if (a) { a.value = 'a'; a.dispatchEvent(new Event('change')); } window.__noDownload = true; window.__lastExport = null; document.querySelector('#btnExport').click(); })()`);
   const done = await waitFor(`window.__lastExport || (document.querySelector('#mCancel') && /Close|Cerrar/.test(document.querySelector('#mCancel').textContent) && !document.querySelector('#modal').classList.contains('hidden'))`, 90);
   const r = await evaluate<any>(`(async () => {
-    if (!window.__lastExport) return { ok: false, title: document.querySelector('#mTitle').textContent, text: document.querySelector('#mText').textContent };
+    const toasts = document.querySelector('#toasts').textContent;
+    if (!window.__lastExport) return { ok: false, title: document.querySelector('#mTitle').textContent, text: document.querySelector('#mText').textContent, toasts };
     const b = new Uint8Array(await window.__lastExport.blob.arrayBuffer());
     let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
-    return { ok: true, profile: ${PROFILE}(b), avcc: ${AVCC}(b), b64: btoa(s) };
+    return { ok: true, profile: ${PROFILE}(b), avcc: ${AVCC}(b), b64: btoa(s), toasts };
   })()`);
   if (r.ok) {   // cuándo empieza cada pista (con las marcas desplazadas, el vídeo iría un fotograma tarde)
     const f = TMP + 'h264-export.mp4';
@@ -251,6 +285,19 @@ try {
 
   const e3 = await exportClip(null, '^avc1\\.(64|4D)');
   check('Exportación con fotogramas B en High y Main: sale en Baseline', !!e3.ok && e3.profile === 0x42, e3.ok ? NAMES[e3.profile] ?? String(e3.profile) : JSON.stringify(e3));
+
+  // Firefox en Arch Linux (Fat Shark HDO2, 28/11)
+  const e5 = await exportClip(null, null, false, FAKE_LINUX(true, false));
+  check('Firefox Linux, decodificador por hardware roto: exporta (sin hardware)', !!e5.ok && e5.profile === 0x64 && Math.abs(e5.vStart - e5.aStart) < 0.002, e5.ok ? `${NAMES[e5.profile]}, v ${e5.vStart} a ${e5.aStart}` : JSON.stringify(e5));
+
+  const a7 = await convertAvi(null, 0, null, false, FAKE_LINUX(false, true));
+  check('Firefox Linux, AAC roto: el AVI se abre sin sonido y con aviso', a7.ok && !a7.aac && /sin sonido/.test(a7.warning), a7.ok ? `aac ${a7.aac} · ${a7.warning}` : a7.message);
+  const a8 = await convertAvi(null, 0, null, false, FAKE_LINUX(false, true, 1));
+  check('AAC que pasa la prueba y falla a mitad: el AVI se abre sin sonido y con aviso', a8.ok && !a8.aac && /sin sonido/.test(a8.warning), a8.ok ? `aac ${a8.aac} · ${a8.warning}` : a8.message);
+  check('AVI normal: lleva el audio en AAC y sin aviso', a1.ok && a1.aac && !a1.warning, `aac ${a1.aac} · ${a1.warning}`);
+
+  const e6 = await exportClip(null, null, false, FAKE_LINUX(false, true), 's.audio.vol = 150;');
+  check('Firefox Linux, AAC roto con audio a limpiar: exporta con el audio original y avisa', !!e6.ok && e6.aStart >= 0 && /(original audio|audio original)/i.test(e6.toasts), e6.ok ? `a ${e6.aStart} · ${e6.toasts}` : JSON.stringify(e6));
 } catch (e) {
   check('prueba', false, String(e));
 } finally {

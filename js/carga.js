@@ -57,6 +57,7 @@ async function loadFile(file, opts = {}) {
     busy(true, 'Preparando el vídeo AVI… 0 %');
     try {
       file = await aviToMp4(file, p => busy(true, `Preparando el vídeo AVI… ${Math.round(p * 100)} %`));
+      if (file.warning) toast(file.warning, 'warn', 'Audio', 10000);   // p. ej. sin sonido: el navegador no codifica AAC
     } catch (e) {
       busy(false); console.error(e); toast(e.message, 'error', 'No se pudo leer el AVI'); return;
     }

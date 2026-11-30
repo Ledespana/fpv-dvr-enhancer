@@ -706,6 +706,7 @@ export const EN = {
   'El equipo se ha quedado sin memoria al exportar. Cierra otras pestañas o exporta el vuelo en tramos más cortos (marca Inicio y Fin).': 'The computer ran out of memory while exporting. Close other tabs or export the flight in shorter sections (set In and Out).',
   'El audio no es AAC; se exporta sin audio.': 'The audio is not AAC; exporting without audio.',
   'Este navegador no puede codificar AAC: se exporta el audio original sin limpiar.': 'This browser cannot encode AAC: the original audio is exported without cleaning.',
+  'Este navegador no puede convertir el sonido del AVI: se abre sin sonido.': "This browser can't convert the AVI's sound: it opens without sound.",
   'Preparando audio…': 'Preparing audio…',
   'Decodificando y limpiando el sonido.': 'Decoding and cleaning the sound.',
   'No se generó ningún fotograma. Revisa el rango de recorte.': 'No frames were produced. Check the trim range.',

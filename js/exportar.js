@@ -12,7 +12,7 @@ import { distrustAfterGlitch, glitchBands, health, shortGlitchSet } from './salu
 import { $, $$, DEV, fmtTime, toast } from './ui-util.js';
 import { logoCanvas, logoGeom } from './ui.js';
 import { OUT_SUFFIX } from './i18n.js';
-import { BlobSink, aacAsc, fixAacMeta } from './salida.js';
+import { BlobSink, aacAsc, aacEncodes, fixAacMeta } from './salida.js';
 import { avcOutput, checkEncoder, encoderError, pickH264, reasonOf } from './h264.js';
 import { RAMP, segSpeedMap } from './velocidad.js';
 import { renderTextCanvas } from './texto.js';
@@ -270,6 +270,44 @@ function makeSampleReader(file, samples) {
   };
 }
 
+/** Config del VideoDecoder para exportar: por hardware solo si de verdad decodifica. Firefox en Linux dice que sí y
+    falla con el primer fotograma («EncodingError: The given encoding is not supported», Fat Shark HDO2, 28/11: la
+    carga y la vista previa iban, porque no lo piden, y la exportación fallaba). Se decodifican los primeros fotogramas
+    desde el primero clave; si falla, no sale ninguno o no responde, sin hardwareAcceleration (como la carga).
+    Se recuerda por vídeo (V). */
+const hwDecodes = new WeakMap();
+async function exportDecoderConfig(V, file, extra = {}) {
+  const base = { codec: V.codec, codedWidth: V.width, codedHeight: V.height, description: V.description, ...extra };
+  const hw = { ...base, hardwareAcceleration: 'prefer-hardware' };
+  if (!hwDecodes.has(V)) hwDecodes.set(V, probeDecoder(hw, V, file));
+  return (await hwDecodes.get(V)) ? hw : base;
+}
+async function probeDecoder(cfg, V, file) {
+  try { if (!(await VideoDecoder.isConfigSupported(cfg)).supported) return false; } catch { return false; }
+  const S = V.samples, k = S.findIndex(sm => sm.is_sync);
+  if (k < 0) return false;
+  const read = makeSampleReader(file, S), us = t => Math.round(t * 1e6 / V.timescale);
+  let err = null, out = 0, dec = null, timer;
+  try {
+    dec = new VideoDecoder({ output: f => { out++; f.close(); }, error: e => { err = err || e; } });
+    dec.configure(cfg);
+    for (let i = k; i < Math.min(S.length, k + 8) && !err && dec.state === 'configured'; i++) {
+      const sm = S[i], data = await read(i);
+      if (err || dec.state !== 'configured') break;
+      dec.decode(new EncodedVideoChunk({ type: sm.is_sync ? 'key' : 'delta', timestamp: us(sm.cts), duration: us(sm.duration), data }));
+    }
+    if (!err && dec.state === 'configured') await Promise.race([dec.flush(), new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('no responde')), 5000); })]);
+    if (err || !out) { console.warn('[export] el decodificador por hardware falla; se decodifica sin él:', err ? reasonOf(err) : 'no devolvió ningún fotograma'); return false; }
+    return true;
+  } catch (e) {
+    console.warn('[export] el decodificador por hardware falla; se decodifica sin él:', reasonOf(err || e));
+    return false;
+  } finally {
+    clearTimeout(timer);
+    try { if (dec && dec.state !== 'closed') dec.close(); } catch { /* nada */ }
+  }
+}
+
 /** WebKit (Safari, y todos los navegadores de iOS) entrega los fotogramas de VideoDecoder en orden de
     decodificación, no de presentación, si el vídeo tiene B-frames. Este búfer los reordena: retiene unos
     pocos y suelta siempre el de menor marca de tiempo. Los que llegan tarde (anteriores al último soltado) se tiran. */
@@ -405,8 +443,7 @@ async function makeBSource(startUs) {
   const wake = () => { const w = waiters; waiters = []; w.forEach(r => r()); };
   // en orden de presentación aunque el decodificador (WebKit) los entregue en orden de decodificación
   const dec = new VideoDecoder({ output: f => { let i = queue.length; while (i > 0 && queue[i - 1].timestamp > f.timestamp) i--; queue.splice(i, 0, f); wake(); }, error: e => { err = e; wake(); } });
-  const cfg = { codec: V.codec, codedWidth: V.width, codedHeight: V.height, description: V.description, hardwareAcceleration: 'prefer-hardware' };
-  try { if (!(await VideoDecoder.isConfigSupported(cfg)).supported) delete cfg.hardwareAcceleration; } catch (e) { delete cfg.hardwareAcceleration; }
+  const cfg = await exportDecoderConfig(V, state.b.file);
   try { if (!(await VideoDecoder.isConfigSupported(cfg)).supported) throw new Error(); }
   catch (e) { throw new Error('Este navegador no puede decodificar el vídeo de la cámara del piloto (' + V.codec + '). Conviértelo a H.264.'); }
   dec.configure(cfg);
@@ -504,9 +541,9 @@ async function exportCopy(job) {
   let procAudio = null;
   if (A && !audioIsNeutral() && 'AudioEncoder' in window) {
     const c = { codec: 'mp4a.40.2', sampleRate: A.sampleRate, numberOfChannels: Math.min(2, A.channels), bitrate: 192000 };
-    let ok = false;
-    try { ok = (await AudioEncoder.isConfigSupported(c)).supported; } catch (e) { ok = false; }
-    if (ok) {
+    const ok = await aacEncodes(c);
+    if (!ok) toast('Este navegador no puede codificar AAC: se exporta el audio original sin limpiar.', 'warn', 'Audio', 9000);
+    else {
       openModal('Preparando audio…', 'Decodificando y limpiando el sonido.', { progress: true });
       job.stage = 'audio (decodificar y limpiar)';
       try { procAudio = { cfg: c, data: await getAudioData('a', 'proc', t => { $('#mText').textContent = t; }) }; }
@@ -661,7 +698,7 @@ async function exportWebCodecs(job) {
     let cfg = null;
     if ('AudioEncoder' in window) {
       const c = { codec: 'mp4a.40.2', sampleRate: A.sampleRate, numberOfChannels: Math.min(2, A.channels), bitrate: 192000 };
-      try { if ((await AudioEncoder.isConfigSupported(c)).supported) cfg = c; } catch (e) { cfg = null; }
+      if (await aacEncodes(c)) cfg = c;
     }
     if (!cfg) toast('Este navegador no puede codificar AAC: se exporta el audio original sin limpiar.', 'warn', 'Audio', 9000);
     else {
@@ -917,8 +954,7 @@ async function exportWebCodecs(job) {
       prof.handle += performance.now() - t0p;
     }
   }
-  const decCfg = { codec: V.codec, codedWidth: V.width, codedHeight: V.height, description: V.description, hardwareAcceleration: 'prefer-hardware', optimizeForLatency: false };
-  try { if (!(await VideoDecoder.isConfigSupported(decCfg)).supported) delete decCfg.hardwareAcceleration; } catch (e) { delete decCfg.hardwareAcceleration; }
+  const decCfg = await exportDecoderConfig(V, state.file, { optimizeForLatency: false });
   decoder.configure(decCfg);
 
   const readVideo = makeSampleReader(state.file, V.samples);

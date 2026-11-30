@@ -55,4 +55,38 @@ function aacAsc(desc) {
 const fixAacMeta = meta => (meta && meta.decoderConfig && meta.decoderConfig.description)
   ? { ...meta, decoderConfig: { ...meta.decoderConfig, description: aacAsc(meta.decoderConfig.description) } } : meta;
 
-export { BlobSink, aacAsc, fixAacMeta };
+/** ¿Codifica AAC de verdad con cfg? Firefox en Linux dice que sí en isConfigSupported y luego falla al codificar
+    («EncodingError: The given encoding is not supported», Fat Shark HDO2, 28/11): el AVI no se abría y la exportación
+    con el audio limpio fallaba. Se codifican 0,25 s y se espera a que salgan. Se recuerda por config. */
+const aacProbes = new Map();
+function aacEncodes(cfg) {
+  const key = JSON.stringify(cfg);
+  if (!aacProbes.has(key)) aacProbes.set(key, probeAac(cfg));
+  return aacProbes.get(key);
+}
+async function probeAac(cfg) {
+  if (typeof AudioEncoder === 'undefined' || typeof AudioData === 'undefined') return false;
+  try { if (!(await AudioEncoder.isConfigSupported(cfg)).supported) return false; } catch { return false; }
+  let err = null, out = 0, enc = null, timer;
+  try {
+    enc = new AudioEncoder({ output: () => { out++; }, error: e => { err = err || e; } });
+    enc.configure(cfg);
+    const sr = cfg.sampleRate, ch = cfg.numberOfChannels, n = Math.round(sr * 0.25), data = new Float32Array(n * ch);
+    for (let i = 0; i < data.length; i++) data[i] = 0.1 * Math.sin(i * 0.05);
+    const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: ch, timestamp: 0, data });
+    try { enc.encode(ad); } finally { ad.close(); }
+    await Promise.race([enc.flush(), new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('timeout')), 5000); })]);
+    if (err || !out) { console.warn('[aac] el navegador dice que admite', cfg.codec, 'pero falla:', err || 'no devolvió nada'); return false; }
+    return true;
+  } catch (e) {
+    // tardar no es fallar (como en h264.js): se usa igual que antes de probarlo
+    if (!err && e && e.message === 'timeout') { console.warn('[aac] la prueba no respondió a tiempo; se usa igualmente'); return true; }
+    console.warn('[aac] el navegador dice que admite', cfg.codec, 'pero falla:', err || e);
+    return false;
+  } finally {
+    clearTimeout(timer);
+    try { if (enc && enc.state !== 'closed') enc.close(); } catch { /* nada */ }
+  }
+}
+
+export { BlobSink, aacAsc, aacEncodes, fixAacMeta };
