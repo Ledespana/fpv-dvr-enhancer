@@ -1,5 +1,6 @@
 // Prueba del lector de coordenadas decimales del OSD (LAT/LON) con un DVR real de las gafas DJI:
 //   deno run -A tests/mapa-dec.ts VIDEO [DUMPJSON=salida.json]
+// Probado: DJI_1056 y DJI_1063 (Betaflight) y DJI_0022 (ArduPilot, Goggles 3, un piloto de r/fpv).
 // Comprobaciones: se encuentra la ruta, sin saltos imposibles y sin huecos grandes.
 import { createDecReader } from '../js/mapa-dec.js';
 const [video] = Deno.args;
@@ -31,7 +32,7 @@ for (let i = 1, j = 0; i < pts.length; i++) {
   while (pts[i].t - pts[j].t > 1.0) j++;
   if (j > 0 && pts[i].t - pts[j - 1].t < 2) vmax = Math.max(vmax, dist(pts[j - 1], pts[i]) / (pts[i].t - pts[j - 1].t));
 }
-console.log(`formato ${res.format} (${res.decimals} decimales), vuelos ${res.flights.map(f => `${f.t0.toFixed(1)}–${f.t1.toFixed(1)} s (${f.points.length})`).join(', ')}`);
+console.log(`formato ${res.format} (${res.decimals} decimales, fuente ${res.font || "?"}), vuelos ${res.flights.map(f => `${f.t0.toFixed(1)}–${f.t1.toFixed(1)} s (${f.points.length})`).join(', ')}`);
 console.log(`puntos ${pts.length}/${n} · recorrido ${(len / 1000).toFixed(2)} km · v máx ${(vmax * 3.6).toFixed(0)} km/h · hueco máx ${gap.toFixed(1)} s`);
 for (const t of [5, 60, 150]) { const q = pts.reduce((b, p) => Math.abs(p.t - t) < Math.abs(b.t - t) ? p : b); console.log(`  t=${q.t.toFixed(1)}  ${q.code}`); }
 // altitud del OSD (ALT, opcional): cuántas lecturas, rango y algunos instantes

@@ -4,10 +4,14 @@
    solo escribir el contenedor. Sin dependencias; se prueba también con Deno.
    Estructura: ftyp · mdat (los PNG seguidos) · moov (mvhd, trak: tkhd, mdia: mdhd, hdlr, minf: vmhd, hdlr, dinf, stbl).
    Cada fotograma es su propio «chunk» (stco con un desplazamiento por fotograma); todos son clave (sin stss).
+   Con el vuelo entero (graficos.js, 1/12) pasa de 4 GB en vídeos de ~8 min: entonces mdat de 64 bits («largesize»)
+   y co64 en vez de stco, como QuickTime. Los fotogramas pueden ser Blob (no ocupan la memoria de la página).
    ========================================================================== */
 const enc = new TextEncoder();
 const u32 = v => [(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255];
 const u16 = v => [(v >>> 8) & 255, v & 255];
+const u64 = v => [...u32(Math.floor(v / 0x100000000)), ...u32(v >>> 0)];
+const len = f => (f.size !== undefined ? f.size : f.length);   // Blob o Uint8Array
 const str = s => [...enc.encode(s)];
 /** Caja: tamaño (4) + tipo (4) + contenido (bytes o cajas anidadas). */
 function box(type, ...parts) {
@@ -16,15 +20,16 @@ function box(type, ...parts) {
 }
 const MATRIX = [...u32(0x10000), ...u32(0), ...u32(0), ...u32(0), ...u32(0x10000), ...u32(0), ...u32(0), ...u32(0), ...u32(0x40000000)];
 
-/** frames: Uint8Array[] (PNG); width, height, fps. Devuelve un Blob video/quicktime. */
-function movPng(frames, { width, height, fps = 30 }) {
+/** frames: (Blob | Uint8Array)[] (PNG); width, height, fps. Devuelve un Blob video/quicktime. */
+function movPng(frames, { width, height, fps = 30, force64 = false }) {   // force64: solo para la prueba
   const TS = fps * 1000, DUR_F = 1000, n = frames.length, dur = n * DUR_F;
   const ftyp = box('ftyp', str('qt  '), u32(0x200), str('qt  '));
-  // mdat: cabecera de 8 bytes (hasta 4 GB) y los PNG seguidos
-  let mdatLen = 8; for (const f of frames) mdatLen += f.length;
-  if (mdatLen > 0xFFFFFFFF) throw new Error('El archivo pasa de 4 GB: exporta un tramo más corto.');
-  const offsets = []; let off = ftyp.length + 8;
-  for (const f of frames) { offsets.push(off); off += f.length; }
+  // mdat: cabecera de 8 bytes o, si pasa de 4 GB, de 16 (tamaño 1 + tamaño de 64 bits); los PNG seguidos
+  let data = 0; for (const f of frames) data += len(f);
+  const big = force64 || data + 16 > 0xFFFFFFFF, hdr = big ? 16 : 8;
+  const mdatHead = big ? [...u32(1), ...str('mdat'), ...u64(data + 16)] : [...u32(data + 8), ...str('mdat')];
+  const offsets = []; let off = ftyp.length + hdr;
+  for (const f of frames) { offsets.push(off); off += len(f); }
 
   const mvhd = box('mvhd', u32(0), u32(0), u32(0), u32(TS), u32(dur), u32(0x10000), u16(0x100), new Array(10).fill(0), MATRIX, new Array(24).fill(0), u32(2));
   const tkhd = box('tkhd', u32(3), u32(0), u32(0), u32(1), u32(0), u32(dur), new Array(8).fill(0), u16(0), u16(0), u16(0), u16(0), MATRIX, u32(width << 16), u32(height << 16));
@@ -40,12 +45,12 @@ function movPng(frames, { width, height, fps = 30 }) {
   const stsd = box('stsd', u32(0), u32(1), pngEntry);
   const stts = box('stts', u32(0), u32(1), u32(n), u32(DUR_F));
   const stsc = box('stsc', u32(0), u32(1), u32(1), u32(1), u32(1));
-  const stsz = box('stsz', u32(0), u32(0), u32(n), frames.map(f => u32(f.length)));
-  const stco = box('stco', u32(0), u32(n), offsets.map(o => u32(o)));
+  const stsz = box('stsz', u32(0), u32(0), u32(n), frames.map(f => u32(len(f))));
+  const stco = big ? box('co64', u32(0), u32(n), offsets.map(o => u64(o))) : box('stco', u32(0), u32(n), offsets.map(o => u32(o)));
   const stbl = box('stbl', stsd, stts, stsc, stsz, stco);
   const moov = box('moov', mvhd, box('trak', tkhd, box('mdia', mdhd, hdlrM, box('minf', vmhd, hdlrD, dinf, stbl))));
 
-  return new Blob([new Uint8Array(ftyp), new Uint8Array([...u32(mdatLen), ...str('mdat')]), ...frames, new Uint8Array(moov)], { type: 'video/quicktime' });
+  return new Blob([new Uint8Array(ftyp), new Uint8Array(mdatHead), ...frames, new Uint8Array(moov)], { type: 'video/quicktime' });
 }
 
 export { movPng };

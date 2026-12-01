@@ -276,6 +276,44 @@ try {
       await run('ffmpeg', ['-y', '-v', 'error', '-ss', '1', '-i', TMP + 'mapa-export.mp4', '-frames:v', '1', TMP + 'mapa-frame.png']);
       console.log('   fotograma: tests/tmp/mapa-frame.png · pantalla: tests/tmp/mapa-pantalla.png');
     }
+    // la ruta en GPX (pantalla «Solo gráficos»): solo el GPX, el vuelo entero, una lectura por punto
+    await evaluate(`(() => { const m = document.querySelector('#mCancel'); if (m && !document.querySelector('#modal').classList.contains('hidden')) m.click(); document.querySelectorAll('#gKinds button').forEach(b => b.classList.toggle('active', b.dataset.gk === 'gpx')); window.__lastGraphics = null; document.querySelector('#gExport').click(); })()`);
+    const gotGpx = await waitFor(`window.__lastGraphics`, 30);
+    const g = gotGpx ? await evaluate<any>(`(async () => {
+      const f = window.__lastGraphics, x = await f[0].blob.text(), res = __app.mapa.res;
+      const pts = [...x.matchAll(/<trkpt lat="([^"]+)" lon="([^"]+)">(<ele>[^<]*<\\/ele>)?<time>([^<]+)<\\/time>/g)];
+      const ms = pts.map(m => Date.parse(m[4])), want = res.flights.flatMap(f => f.points);
+      let maxD = 0; pts.forEach((m, i) => { const w = want[i]; if (w) maxD = Math.max(maxD, Math.abs(+m[1] - w.lat) + Math.abs(+m[2] - w.lng)); });
+      return { files: f.length, name: f[0].name, n: pts.length, want: want.length, segs: (x.match(/<trkseg>/g) || []).length, flights: res.flights.length,
+        ordered: ms.every((t, i) => !i || t >= ms[i - 1]), span: (ms[ms.length - 1] - ms[0]) / 1000, wantSpan: want[want.length - 1].t - want[0].t,
+        maxD, ele: pts.filter(m => m[3]).length, alt: !!(res.alt && res.alt.length), elev: !!__app.mapa.elev };
+    })()`) : null;
+    check('ruta en GPX: un archivo, una lectura por punto y un tramo por vuelo', !!g && g.files === 1 && /\.gpx$/.test(g.name) && g.n === g.want && g.segs === g.flights && g.maxD < 1e-6, JSON.stringify(g));
+    if (g) check('ruta en GPX: horas en orden y la duración del vuelo', g.ordered && Math.abs(g.span - g.wantSpan) < 0.01, `${g.span} s (ruta ${g.wantSpan} s)`);
+    if (g && g.alt && g.elev) check('ruta en GPX: con altura (relieve + ALT del OSD)', g.ele > g.n * 0.5, `${g.ele}/${g.n}`);
+    // los gráficos, con el vuelo entero: el minimapa (MP4) dura lo mismo que el vídeo, aunque la exportación sea de 2 s
+    await evaluate(`(() => { document.querySelectorAll('#gKinds button').forEach(b => b.classList.toggle('active', b.dataset.gk === 'mini')); window.__lastGraphics = null; document.querySelector('#gExport').click(); })()`);
+    const gotMini = await waitFor(`window.__lastGraphics`, 600);
+    if (gotMini) {
+      // la duración, en el propio navegador (pasar el MP4 entero por el protocolo de depuración atascaba con vuelos largos)
+      const dMini = await evaluate<number>(`(async () => { const u = URL.createObjectURL(window.__lastGraphics[0].blob), v = document.createElement('video'); v.muted = true; v.src = u; await new Promise((r, j) => { v.onloadedmetadata = r; v.onerror = j; setTimeout(j, 20000); }); const d = v.duration; URL.revokeObjectURL(u); window.__lastGraphics = null; return d; })()`);
+      const dVid = await evaluate<number>(`__app.state.duration`);
+      check('gráficos con el vuelo entero: el minimapa dura lo que el vídeo', Math.abs(dMini - dVid) < 0.1, `${dMini.toFixed(2)} s (vídeo ${dVid.toFixed(2)} s)`);
+    } else check('gráficos con el vuelo entero: el minimapa dura lo que el vídeo', false, 'no se exportó');
+    // MOV=1: el MOV transparente del vuelo entero (fotogramas como Blob): estructura y un PNG por fotograma, sin pasar el
+    // archivo por el protocolo de depuración (se mira en el navegador)
+    if (Deno.env.get('MOV')) {
+      await evaluate(`(() => { document.querySelector('#gFmtSeg button[data-gfmt="mov"]').click(); document.querySelectorAll('#gKinds button').forEach(b => b.classList.toggle('active', b.dataset.gk === 'mini')); window.__lastGraphics = null; document.querySelector('#gExport').click(); })()`);
+      const gotMov = await waitFor(`window.__lastGraphics`, 1200);
+      const mv = gotMov ? await evaluate<any>(`(async () => {
+        const f = window.__lastGraphics[0], b = f.blob, L = s => new TextDecoder('latin1').decode(s);
+        const head = new Uint8Array(await b.slice(0, 40).arrayBuffer()), tail = new Uint8Array(await b.slice(Math.max(0, b.size - 2000000)).arrayBuffer());
+        const t = L(tail), i = t.indexOf('stsz'), n = i >= 0 ? new DataView(tail.buffer, tail.byteOffset + i + 12, 4).getUint32(0) : -1;
+        const r = { name: f.name, type: b.type, mb: Math.round(b.size / 1e6), ftyp: L(head.slice(4, 8)), mdat: L(head.slice(24, 28)), samples: n, frames: Math.ceil(__app.state.duration * 30 - 1e-6), est: document.querySelector('#gMovSize').textContent };
+        window.__lastGraphics = null; return r;
+      })()`) : null;
+      check('MOV transparente con el vuelo entero: un PNG por fotograma y estructura de QuickTime', !!mv && mv.type === 'video/quicktime' && mv.ftyp === 'ftyp' && mv.mdat === 'mdat' && Math.abs(mv.samples - mv.frames) <= 1, JSON.stringify(mv));
+    }
   }
   check('sin excepciones', exceptions.length === 0, exceptions.slice(0, 3).join(' | '));
 } catch (e) { if (String(e).indexOf('__fin') < 0) throw e; } finally {

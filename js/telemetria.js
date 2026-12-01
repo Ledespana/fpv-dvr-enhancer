@@ -8,17 +8,24 @@
      Curvas de movimiento de los dos (miniaturas cada 0,2 s, en log y sin la tendencia lenta) y el desfase con más
      correlación. Coloca la barra «GPS» de la línea de tiempo; si no cuadra, se arrastra (como la cámara del piloto).
    · El GPS siempre sale del DVR de las gafas (no del vídeo de la cámara).
+   Ruta GPX (beta, 30/11): la misma idea con un archivo GPX como fuente del GPS (state.tele.kind = 'gpx'), para quien no
+   tiene la posición en el OSD (ArduPilot, INAV, registradores). Se coloca sola comparando los giros (js/gpx.js) y con
+   la misma barra «GPS» para ajustarla. La ruta entra en mapa.js con setGpxTrack (la del OSD se guarda debajo).
    ========================================================================== */
 import { loadFile } from './carga.js';
-import { state } from './estado.js';
+import { cropRect, state } from './estado.js';
 import { makeSampleReader } from './exportar.js';
-import { computeMoments, mapa } from './mapa.js';
+import { computeMoments, mapa, setGpxTrack } from './mapa.js';
+import { cropGpx, extentKm, GPX_TH, GPX_TW, parseGpx, syncGpx, videoMeter } from './gpx.js';
+import { bucket, track } from './analitica.js';
 import { requestRender } from './reproduccion.js';
 import { $, toast, video } from './ui-util.js';
 
 const SFPS = 5, STEP = 1 / SFPS, TW = 48, TH = 27;
 let job = 0;
 let camCurve = null;   // { file, m } movimiento del vídeo de la cámara, una muestra cada 0,2 s
+let gpxCurves = null;  // { file, c } giro y movimiento del vídeo para colocar un GPX (gpx.js), una vez por archivo
+const isGpx = () => state.tele && state.tele.kind === 'gpx';
 
 /** Recorre los fotogramas de un vídeo (VideoDecoder) y llama a onFrame(frame, t) unas 5 veces por segundo (el frame
     se cierra después). Devuelve false si se canceló o falló. */
@@ -112,21 +119,29 @@ function bestOffset(cam, dvr) {
 /* ---------- interfaz ---------- */
 const fmtOff = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + ' s';
 function syncUI() {
-  const T = state.tele, has = !!T.file, gps = has || mapa.status === 'found';
+  // has: modo cámara (el GPS sale de otro vídeo, el DVR); gpx: el GPS sale de un archivo GPX
+  const T = state.tele, gpx = isGpx(), has = !!T.file && !gpx, gps = has || (mapa.status === 'found' && !mapa.gpx);
   // con un DVR digital la tarjeta aparece ya mientras se busca el GPS (el botón, cuando se encuentra)
   const looking = state.ui.source === 'digital' && (mapa.status === 'scan' || mapa.status === 'reading');
-  $('#camSec').classList.toggle('hidden', !state.vw || !(gps || looking));
+  $('#camSec').classList.toggle('hidden', !state.vw || gpx || !(gps || looking));
   $('#camBtn').classList.toggle('hidden', has);
   $('#camBtn').disabled = !gps;
   $('#camOn').classList.toggle('hidden', !has);
   $('#camSub').textContent = has ? state.file.name : gps ? 'O4 Pro, GoPro…: mejor imagen, con el GPS de tus gafas' : 'Esperando al GPS del DVR…';
-  $('#tlGRow').classList.toggle('hidden', !has);
+  $('#tlGRow').classList.toggle('hidden', !(has || (gpx && T.status === 'ready')));
   $('#tlMainName').textContent = has ? 'Cámara' : 'Gafas';
   // el audio del vídeo principal es el de la cámara, no el de las gafas
   const ao = $('#audioSrc option[value="a"]');
   if (ao) ao.textContent = has ? 'Audio de la cámara' : 'Audio de las gafas';
   $('#teleStatus').textContent = !has ? '' : T.status === 'syncing' ? `GPS de ${T.name} · sincronizando…`
     : `GPS de ${T.name} · ${fmtOff(T.off || 0)} · ${T.conf >= 0.25 ? 'para ajustarlo, arrastra la barra GPS' : 'revísalo arrastrando la barra GPS'}`;
+  // ruta GPX (pestaña GPS); no a la vez que el modo cámara (los dos ponen el GPS en otro tiempo)
+  $('#gpxSec').classList.toggle('hidden', !state.vw || has);
+  $('#gpxBtn').classList.toggle('hidden', gpx);
+  $('#gpxOn').classList.toggle('hidden', !gpx);
+  $('#gpxStatus').textContent = !gpx ? '' : T.status === 'syncing' ? `${T.name} · colocándola en el vídeo… ${Math.round((T.prog || 0) * 100)} %`
+    : T.conf > 0 ? `${T.name} · ${fmtOff(T.off || 0)} · colocada comparando los giros. Si el minimapa no gira a la vez que el vídeo, arrastra la barra GPS.`
+    : `${T.name} · no se ha podido colocar sola: arrastra la barra GPS hasta que el minimapa gire a la vez que el vídeo.`;
   updateTrack();
 }
 /** Barra del DVR en la línea de tiempo: su duración, colocada en el tiempo de la cámara según el desfase. */
@@ -135,7 +150,8 @@ function updateTrack() {
   if (!T.file || !d) return;
   const x0 = -(T.off || 0), w = mapa.srcDur || d, clip = $('#tlGClip');
   clip.style.left = (x0 / d * 100) + '%'; clip.style.width = (w / d * 100) + '%';
-  $('#tlGLabel').textContent = 'GPS · gafas ' + fmtOff(T.off || 0);
+  $('#tlGLabel').textContent = isGpx() ? `GPS · ${T.name} ${fmtOff(T.off || 0)}` : 'GPS · gafas ' + fmtOff(T.off || 0);
+  clip.title = isGpx() ? 'Arrastra para colocar la ruta GPX en el tiempo del vídeo' : 'Arrastra para sincronizar el GPS de las gafas con el vídeo de la cámara';
   const trackW = $('#tlG').getBoundingClientRect().width || 1;
   $('#tlGLabel').style.paddingLeft = (Math.max(0, (-x0 / d) * trackW) + 6) + 'px';
   $('#tlGHead').style.left = (video.currentTime / d * 100) + '%';
@@ -168,6 +184,56 @@ async function autoSync(my) {
   T.status = 'ready';
   computeMoments(); requestRender(); syncUI();
 }
+
+/* ---------- ruta GPX ---------- */
+/** Giro y movimiento del vídeo abierto (gpx.js: miniaturas grises de la zona útil, 5 por segundo), una vez por archivo. */
+async function videoCurves(my, onProgress) {
+  if (gpxCurves && gpxCurves.file === state.file) return gpxCurves.c;
+  if (!state.info || !state.info.video) return null;
+  const meter = videoMeter(), cv = new OffscreenCanvas(GPX_TW, GPX_TH), ctx = cv.getContext('2d', { willReadFrequently: true });
+  const c = cropRect(), file = state.file;
+  const ok = await eachFrame(file, state.info, (f, t) => {
+    ctx.drawImage(f, c.x, c.y, c.w, c.h, 0, 0, GPX_TW, GPX_TH);
+    const d = ctx.getImageData(0, 0, GPX_TW, GPX_TH).data, g = new Uint8Array(GPX_TW * GPX_TH);
+    for (let i = 0, k = 0; i < g.length; i++, k += 4) g[i] = (d[k] * 77 + d[k + 1] * 150 + d[k + 2] * 29) >> 8;
+    meter.push(g, t);
+  }, onProgress, my);
+  if (!ok) return null;
+  gpxCurves = { file, c: meter.curves() };
+  return gpxCurves.c;
+}
+/** Un GPX como fuente del GPS del vídeo abierto: se lee, se coloca en el tiempo del vídeo y pasa al mapa. */
+async function useGpx(file) {
+  if (!state.file || !state.info) { toast('Abre primero el vídeo del vuelo.', 'warn', 'Ruta GPX'); return; }
+  let res;
+  try { res = parseGpx(await file.text()); } catch (e) { toast(e.message, 'error', 'Ruta GPX'); return; }
+  const my = ++job, vfile = state.file;
+  state.tele = { file, name: file.name, off: 0, status: 'syncing', conf: 0, kind: 'gpx', prog: 0 };
+  dispatchEvent(new Event('tele'));
+  track('gpx_load', { dur: bucket(res.dur, [60, 300, 900, 3600]), pts: bucket(res.points, [100, 1000, 10000]) });
+  const v = await videoCurves(my, p => { if (my === job) { state.tele.prog = p; syncUI(); } });
+  if (my !== job || state.file !== vfile || state.tele.file !== file) return;
+  const s = v ? syncGpx(res, v, state.duration) : null, T = state.tele;
+  if (s) { T.off = Math.round(s.off * 100) / 100; T.conf = Math.max(0.01, s.conf); } else T.conf = 0;
+  // un registrador que lleva también el viaje en coche: solo el vuelo (±5 min), o el relieve serían miles de teselas
+  if (extentKm(res) > 8) res = cropGpx(res, T.off - 300, T.off + state.duration + 300) || res;
+  T.status = 'ready';
+  track('gpx_sync', { ok: s ? 1 : 0 });
+  setGpxTrack(res);
+  requestRender(); syncUI();
+}
+function removeGpx() {
+  ++job;
+  state.tele = { file: null, name: '', off: 0, status: 'idle', conf: 0 };
+  dispatchEvent(new Event('tele'));
+  setGpxTrack(null);   // vuelve la ruta del OSD si la había
+  requestRender(); syncUI();
+}
+$('#gpxBtn').addEventListener('click', () => $('#gpxInput').click());
+$('#gpxInput').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) useGpx(f); });
+$('#gpxOff').addEventListener('click', removeGpx);
+// otro vídeo (carga.js deja state.tele vacío): fuera la ruta GPX del anterior
+addEventListener('tele', () => { if (!isGpx() && mapa.gpx) setGpxTrack(null); });
 
 /** El vídeo de la cámara pasa a ser la imagen; el DVR abierto se queda como fuente del GPS. */
 async function useCameraVideo(file) {
@@ -208,4 +274,4 @@ $('#camInput').addEventListener('change', e => { const f = e.target.files[0]; e.
   clip.addEventListener('pointerup', end); clip.addEventListener('pointercancel', end);
 })();
 
-export { bestOffset, binned, useCameraVideo };
+export { bestOffset, binned, useCameraVideo, useGpx };

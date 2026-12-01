@@ -408,6 +408,21 @@
     <li>Record the DVR in the goggles, with the OSD.</li>
   </ol>
   <figure><img src="/img/mapa/betaflight-plus-code.png" alt="Betaflight OSD tab with the GPS latitude element set to Using Open Location Code" loading="lazy"><figcaption>Betaflight, OSD tab: the GPS position as a Plus Code for analog.</figcaption></figure>
+  <h3>What works today</h3>
+  <p>Each video system and flight controller draws the position in its own way, so the tool only reads the ones we've been able to test with real videos:</p>
+  <div class="tbl"><table>
+    <tr><th>Video system</th><th>Flight controller</th><th>Position in the OSD</th><th class="c">Reads it</th></tr>
+    <tr><td><b>DJI</b> goggles (O3, O4)</td><td>Betaflight</td><td>LAT/LON with decimals (the default)</td><td class="c y">● Yes</td></tr>
+    <tr><td><b>Analog</b></td><td>Betaflight</td><td>Plus Code (“Using Open Location Code”)</td><td class="c y">● Yes</td></tr>
+    <tr><td>Analog</td><td>Betaflight</td><td>LAT/LON with decimals</td><td class="c n">Not yet</td></tr>
+    <tr><td><b>DJI</b> goggles</td><td>ArduPilot</td><td>LAT/LON with decimals (globe icon)</td><td class="c y">● Yes <span class="ui">beta</span></td></tr>
+    <tr><td>Analog</td><td>INAV, ArduPilot</td><td>—</td><td class="c n">Not yet</td></tr>
+    <tr><td>DJI goggles</td><td>INAV</td><td>—</td><td class="c n">Not yet</td></tr>
+    <tr><td>Walksnail, HDZero</td><td>Any</td><td>—</td><td class="c n">Not yet</td></tr>
+  </table></div>
+  <p>If yours says “not yet”, <a href="#report">send us a short DVR clip</a> with the position on screen: that's what we need to add it. Meanwhile, you can use a GPX track (below).</p>
+  <h3>No position in the OSD? Use a GPX track <span class="ui">beta</span></h3>
+  <p>If your OSD doesn't show the position, or your system isn't in the table yet (INAV, ArduPilot on analog…), load the flight's track as a <b>GPX</b> file: <b>GPS</b> tab → <b>Load GPX track…</b>. It can be your flight controller's log converted to GPX (Mission Planner does it for ArduPilot), a GPS logger or a phone app. Goggles don't record a reliable clock, so the tool lines the track up with the video on its own by comparing the turns in the image with the turns in the GPS. Check that the minimap turns along with the video; if it doesn't, drag the <b>GPS</b> bar on the timeline. On long flights it usually lands within a second or two; on very short clips you may need to place it by hand.</p>
   <h3>How to add it</h3>
   <p>While the tool analyses the video it looks for the position. When it finds it, go to the <b>GPS</b> tab → <b>Minimap</b>, <b>Altitude profile</b>, <b>Speedometer</b> or <b>3D flight</b>.</p>
   <ul>
@@ -487,14 +502,15 @@
   <h2 id="graphics">Export only the graphics <span class="ui">beta</span></h2>
   <p>Prefer to edit in your own editor? Export each graphic as its own video and lay it over your footage: <b>Export</b> tab → <span class="ui">Graphics only</span>.</p>
   <ol class="steps">
-    <li>Choose the graphics: <b>Minimap</b>, <b>Profile</b>, <b>Speed</b> and/or <b>3D</b>.</li>
+    <li>Choose the graphics: <b>Minimap</b>, <b>Profile</b>, <b>Speed</b> and/or <b>3D</b>. They cover the whole flight (the full length of the video, not just your sections): put them at second 0 of the original video, or of your camera footage in camera mode.</li>
     <li>Choose the format:
       <ul>
         <li><b>MP4 · any app:</b> each graphic fills its rectangle (the minimap comes out square). Works in any app; crop or mask it there.</li>
         <li><b>Transparent MOV · editors:</b> no background, ready to place on top in DaVinci Resolve, Premiere or Final Cut. Finder or Explorer won't preview it (that's normal), and it's heavy: about 500 MB per minute for the minimap.</li>
       </ul>
       The 3D flight always comes out as MP4.</li>
-    <li>Press <b>Export graphics</b>. Chrome asks you for a folder; other browsers download the files one by one: <code>minimap</code>, <code>altitude</code>, <code>speedometer</code>, <code>3d-flight</code>.</li>
+    <li>Optional: <b>GPX</b> saves the whole route as a <code>.gpx</code> file, for Google Earth, Strava or your telemetry tool. The time of day is approximate (goggles don't record a reliable clock).</li>
+    <li>Press <b>Export graphics</b>. Chrome asks you for a folder; other browsers download the files one by one: <code>minimap</code>, <code>altitude</code>, <code>speedometer</code>, <code>3d-flight</code> and the <code>.gpx</code>.</li>
   </ol>
   <ul>
     <li>Each file lasts as long as your export (trim and sections included), at 30 fps. In your editor, put them at <b>second 0</b>, over the video exported with the same sections.</li>
@@ -732,6 +748,21 @@
     <li>Graba el DVR en las gafas, con el OSD.</li>
   </ol>
   <figure><img src="/img/mapa/betaflight-plus-code.png" alt="Pestaña OSD de Betaflight con GPS latitude en Using Open Location Code" loading="lazy"><figcaption>Betaflight, pestaña OSD: la posición GPS como Plus Code para analógico.</figcaption></figure>
+  <h3>Con qué funciona hoy</h3>
+  <p>Cada sistema de vídeo y cada controladora dibujan la posición a su manera, así que la herramienta solo lee los que hemos podido probar con vídeos reales:</p>
+  <div class="tbl"><table>
+    <tr><th>Sistema de vídeo</th><th>Controladora</th><th>Posición en el OSD</th><th class="c">La lee</th></tr>
+    <tr><td>Gafas <b>DJI</b> (O3, O4)</td><td>Betaflight</td><td>LAT/LON con decimales (lo normal)</td><td class="c y">● Sí</td></tr>
+    <tr><td><b>Analógico</b></td><td>Betaflight</td><td>Plus Code («Using Open Location Code»)</td><td class="c y">● Sí</td></tr>
+    <tr><td>Analógico</td><td>Betaflight</td><td>LAT/LON con decimales</td><td class="c n">Todavía no</td></tr>
+    <tr><td>Gafas <b>DJI</b></td><td>ArduPilot</td><td>LAT/LON con decimales (icono de globo)</td><td class="c y">● Sí <span class="ui">beta</span></td></tr>
+    <tr><td>Analógico</td><td>INAV, ArduPilot</td><td>—</td><td class="c n">Todavía no</td></tr>
+    <tr><td>Gafas DJI</td><td>INAV</td><td>—</td><td class="c n">Todavía no</td></tr>
+    <tr><td>Walksnail, HDZero</td><td>Cualquiera</td><td>—</td><td class="c n">Todavía no</td></tr>
+  </table></div>
+  <p>Si el tuyo pone «todavía no», <a href="#es-report">mándanos un clip corto del DVR</a> con la posición en pantalla: es lo que necesitamos para añadirlo. Mientras tanto, puedes usar una ruta GPX (abajo).</p>
+  <h3>¿Sin la posición en el OSD? Usa una ruta GPX <span class="ui">beta</span></h3>
+  <p>Si tu OSD no muestra la posición, o tu sistema aún no está en la tabla (INAV, ArduPilot en analógico…), carga la ruta del vuelo en un archivo <b>GPX</b>: pestaña <b>GPS</b> → <b>Cargar ruta GPX…</b>. Puede ser el log de la controladora convertido a GPX (en ArduPilot lo hace Mission Planner), un registrador GPS o una app del móvil. Las gafas no graban una hora fiable, así que la herramienta coloca la ruta en el tiempo del vídeo ella sola, comparando los giros de la imagen con los del GPS. Comprueba que el minimapa gira a la vez que el vídeo; si no, arrastra la barra <b>GPS</b> de la línea de tiempo. En vuelos largos suele quedar a un segundo o dos; en clips muy cortos puede que tengas que colocarla a mano.</p>
   <h3>Cómo añadirlo</h3>
   <p>Mientras analiza el vídeo, la herramienta busca la posición. Cuando la encuentra, ve a la pestaña <b>GPS</b> → <b>Minimapa</b>, <b>Perfil de altitud</b>, <b>Velocímetro</b> o <b>Vuelo 3D</b>.</p>
   <ul>
@@ -811,14 +842,15 @@
   <h2 id="es-graphics">Exportar solo los gráficos <span class="ui">beta</span></h2>
   <p>¿Prefieres montar en tu editor? Exporta cada gráfico como un vídeo aparte y ponlo encima de tu vídeo: pestaña <b>Exportar</b> → <span class="ui">Solo gráficos</span>.</p>
   <ol class="steps">
-    <li>Elige los gráficos: <b>Minimapa</b>, <b>Perfil</b>, <b>Velocidad</b> y/o <b>3D</b>.</li>
+    <li>Elige los gráficos: <b>Minimapa</b>, <b>Perfil</b>, <b>Velocidad</b> y/o <b>3D</b>. Salen con el vuelo entero (toda la duración del vídeo, no solo tus tramos): ponlos en el segundo 0 del vídeo original, o del de tu cámara en el modo cámara.</li>
     <li>Elige el formato:
       <ul>
         <li><b>MP4 · cualquier app:</b> cada gráfico llena su rectángulo (el minimapa sale cuadrado). Sirve en cualquier app; recórtalo o enmascáralo allí.</li>
         <li><b>MOV transparente · editores:</b> sin fondo, listo para poner encima en DaVinci Resolve, Premiere o Final Cut. El Finder o el Explorador no lo previsualizan (es normal) y pesa: unos 500 MB por minuto el minimapa.</li>
       </ul>
       El vuelo 3D sale siempre en MP4.</li>
-    <li>Pulsa <b>Exportar gráficos</b>. Chrome te pide una carpeta; otros navegadores descargan los archivos uno a uno: <code>minimap</code>, <code>altitude</code>, <code>speedometer</code>, <code>3d-flight</code>.</li>
+    <li>Opcional: <b>GPX</b> guarda la ruta entera en un archivo <code>.gpx</code>, para Google Earth, Strava o tu herramienta de telemetría. La hora del día es aproximada (las gafas no graban una hora fiable).</li>
+    <li>Pulsa <b>Exportar gráficos</b>. Chrome te pide una carpeta; otros navegadores descargan los archivos uno a uno: <code>minimap</code>, <code>altitude</code>, <code>speedometer</code>, <code>3d-flight</code> y el <code>.gpx</code>.</li>
   </ol>
   <ul>
     <li>Cada archivo dura lo mismo que tu exportación (con el recorte y los tramos), a 30 fps. En tu editor, ponlos en el <b>segundo 0</b>, encima del vídeo exportado con los mismos tramos.</li>

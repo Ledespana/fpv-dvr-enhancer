@@ -25,15 +25,17 @@ const mapa = { status: 'idle', res: null, flights: [], tiles: null, frames: 0 };
 // es lo más caro); en cuanto aparece, se vuelve al ritmo normal para leer la ruta entera.
 const SLOW_AFTER_S = 30, SLOW_STEP_S = 1;
 let worker = null, job = 0;
+let tilesJob = 0;   // relieve de la ruta actual (cambia con otro vídeo o al poner o quitar una ruta GPX)
 
 /* ---------- lectura durante el análisis de la señal ---------- */
 /** Empieza una lectura. Devuelve { push(VideoFrame), end(), abort() } ligada a esta lectura (o null si no se puede). */
 /** crop: zona útil del fotograma (sin bandas negras), la que se reduce a 640×480 para leer el OSD. */
 function osdScanStart(fps, crop = null) {
   if (!ENABLED) return null;
-  const my = ++job;
+  const my = ++job; tilesJob++;
   mapa.status = 'scan'; mapa.res = null; mapa.flights = []; mapa.tiles = null; mapa.tiles3d = null; mapa.frames = 0;
   mapa.motion = []; mPrev = null; setMoments([]); mapa.scanning = true; mapa.srcDur = null;   // hasta tener los mejores momentos
+  mapa.gpx = null; mapa.osdRes = null;   // otro vídeo: sin ruta GPX (telemetria.js)
   if (state.b.virtual) setVirtualB(false);
   if (worker) { worker.terminate(); worker = null; }
   if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') { mapa.status = 'na'; syncMapUI(); return null; }
@@ -117,12 +119,16 @@ function osdScanStart(fps, crop = null) {
 
 function onWorker(m, my) {
   if (my !== job) return;
+  // con una ruta GPX puesta manda ella: la lectura del OSD sigue (movimiento y su ruta, por si se quita el GPX)
+  if (mapa.gpx && m.type !== 'done') { if (m.type === 'none') worker.noGps = true; return; }
   if (m.type === 'located') { mapa.status = 'reading'; syncMapUI(); return; }
   if (m.type === 'error') { console.warn('[mapa]', m.error); mapa.status = 'error'; mapa.scanning = false; syncMapUI(); return; }
   // sin posición en el OSD en los primeros segundos (lo decide el worker): el resto del vídeo, solo movimiento
   if (m.type === 'none') { worker.noGps = true; mapa.status = 'none'; syncMapUI(); track('map_none'); return; }
   if (m.type !== 'done') return;
   worker.terminate(); worker = null;
+  mapa.osdRes = m.res || null;
+  if (mapa.gpx) { computeMoments(); return; }
   if (!m.res) { mapa.status = 'none'; syncMapUI(); track('map_none'); computeMoments(); return; }
   mapa.res = m.res;
   buildFlights(m.res);
@@ -130,7 +136,9 @@ function onWorker(m, my) {
   mapa.status = 'found';
   syncMapUI();
   track('map_found', { flights: mapa.flights.length, dur: bucket(mapa.flights.reduce((t, f) => t + f.t1 - f.t0, 0), [30, 60, 180, 600]) });
-  mapa.tilesReady = loadTiles(my).then(() => {
+  const tj = ++tilesJob;
+  mapa.tilesReady = loadTiles(tj).then(() => {
+    if (tj !== tilesJob) return;
     if (my === job && mapa.elev && mapa.flights.some(f => f.A)) computeMoments();   // con el relieve: pasadas rasantes
     syncMapUI(); requestRender(); if (my === job && state.map.view3d && !state.b.url) enable3D();
   });
@@ -159,9 +167,11 @@ function setMoments(ms) { state.moments = ms; dispatchEvent(new Event('momentos'
 function computeMoments() {
   mapa.scanning = false;
   try {
-    const motion = mapa.motion.slice().sort((a, b) => a.t - b.t);
+    let motion = mapa.motion.slice().sort((a, b) => a.t - b.t);
     // en modo cámara la ruta y el movimiento van en el tiempo del DVR: se buscan ahí y se pasan al de la cámara
     const tele = !!(state.tele && state.tele.file), off = teleOff(), dur = tele ? (mapa.srcDur || state.duration) : state.duration;
+    // con una ruta GPX, el movimiento es de este vídeo: se pasa al tiempo del GPS
+    if (mapa.gpx) motion = motion.map(p => ({ t: p.t + off, m: p.m }));
     let ms = bestMoments({ duration: dur, motion, flights: mapa.flights, dt: DT, elev: mapa.elev || null });
     if (tele) ms = ms.map(m => ({ ...m, t: m.t - off, a: m.a - off, b: m.b - off })).filter(m => m.t >= 0 && m.t <= state.duration);
     setMoments(ms);
@@ -233,6 +243,64 @@ function altSamples(AL, t0, n, gs) {
   let last = NaN; for (let i = 0; i < n; i++) { if (isNaN(A[i])) A[i] = last; else last = A[i]; }
   last = NaN; for (let i = n - 1; i >= 0; i--) { if (isNaN(A[i])) A[i] = last; else last = A[i]; }
   return gs(A, 0.6);
+}
+
+/** Ruta de un GPX (gpx.js, en el tiempo del GPS: state.tele.off la coloca) en lugar de la del OSD; null la quita y
+    vuelve a la del OSD si la había. */
+function setGpxTrack(res) {
+  const tj = ++tilesJob;   // el relieve de la ruta anterior ya no vale (la lectura del OSD, si sigue, no se toca)
+  mapa.gpx = res || null;
+  mapa.srcDur = res ? res.dur : null;
+  mapa.tiles = null; mapa.tiles3d = null; mapa.elev = null; mapa.tilesReady = null;
+  const src = mapa.gpx || mapa.osdRes;
+  if (!src) {
+    mapa.res = null; mapa.flights = [];
+    mapa.status = worker ? 'scan' : 'none';
+    computeMoments(); syncMapUI(); requestRender();
+    return;
+  }
+  mapa.res = src;
+  buildFlights(src);
+  mapa.status = 'found';
+  computeMoments(); syncMapUI();
+  mapa.tilesReady = loadTiles(tj).then(() => {
+    if (tj !== tilesJob) return;
+    if (mapa.elev && mapa.flights.some(f => f.A)) computeMoments();
+    syncMapUI(); requestRender(); if (state.map.view3d && !state.b.url) enable3D();
+  });
+  requestRender();
+}
+
+/** La ruta del GPS en GPX 1.1: todos los vuelos enteros (sin recortar a los tramos), un trkseg por vuelo. La hora de
+    cada punto: start (Date del instante 0 del vídeo, aproximada) + su tiempo en el vídeo. Altura: la del terreno en el
+    despegue (relieve) más la ALT del OSD; sin relieve o sin ALT, sin altura. desc va en el archivo tal cual. */
+function routeGpx(start, name, desc) {
+  const res = mapa.res;
+  if (!res || !res.flights || !res.flights.length) return null;
+  const off = teleOff(), t0 = start.getTime(), AL = res.alt && res.alt.length >= 2 ? res.alt : null;
+  const altAt = t => {   // ALT interpolada (huecos de hasta 12 s, como altSamples); null fuera
+    let lo = 0, hi = AL.length - 1;
+    if (t < AL[0].t - 2 || t > AL[hi].t + 2) return null;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (AL[m].t <= t) lo = m; else hi = m; }
+    const a = AL[lo], b = AL[hi];
+    if (b.t - a.t > 12) return null;
+    const u = b.t > a.t ? Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t))) : 0;
+    return a.a + (b.a - a.a) * u;
+  };
+  const esc = s => String(s).replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[c]);
+  let segs = '';
+  res.flights.forEach((f, k) => {
+    const F = mapa.flights[k], g = mapa.elev && F ? mapa.elev(F.home[0], F.home[1]) : NaN;
+    segs += '<trkseg>\n';
+    for (const p of f.points) {
+      const a = AL && isFinite(g) ? altAt(p.t) : null;
+      segs += `<trkpt lat="${p.lat.toFixed(7)}" lon="${p.lng.toFixed(7)}">${a == null ? '' : `<ele>${(g + a).toFixed(1)}</ele>`}<time>${new Date(t0 + (p.t - off) * 1000).toISOString()}</time></trkpt>\n`;
+    }
+    segs += '</trkseg>\n';
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="FPV DVR Enhancer" xmlns="http://www.topografix.com/GPX/1/1">\n`
+    + `<metadata><name>${esc(name)}</name><desc>${esc(desc)}</desc><time>${start.toISOString()}</time></metadata>\n`
+    + `<trk><name>${esc(name)}</name>\n${segs}</trk>\n</gpx>\n`;
 }
 
 /** Vuelo del instante t; fuera de todos, el más cercano (antes del despegue se ve el dron en casa,
@@ -328,9 +396,9 @@ function reliefCanvas(elev, K = RELIEF_K, grain = 0) {
   return c;
 }
 
-async function loadTiles(my) {
+async function loadTiles(tj) {
   const elev = await loadDem();
-  if (my !== job) return;
+  if (tj !== tilesJob) return;
   mapa.elev = elev;                       // también lo usa el vuelo 3D
   mapa.offline = !elev;
   mapa.tiles = elev ? reliefCanvas(elev) : null;
@@ -655,11 +723,14 @@ function syncMapUI() {
     idle: 'Carga un DVR: la posición GPS se busca en el OSD mientras se analiza la señal.',
     scan: 'Buscando la posición GPS en el OSD…',
     reading: 'Posición GPS encontrada en el OSD. Leyendo la ruta…',
-    none: 'No se ha encontrado la posición GPS en el OSD de este vídeo. Mira «Cómo activarlo».',
+    none: 'No se ha encontrado la posición GPS en el OSD de este vídeo. Mira «Cómo activarlo» o carga una ruta GPX.',
     na: 'Este navegador no puede leer el OSD (necesita Web Workers y OffscreenCanvas).',
     error: 'No se pudo leer el OSD de este vídeo.',
   };
-  if (mapa.status === 'found') {
+  if (mapa.status === 'found' && mapa.gpx) {
+    const dur = mapa.flights.reduce((s, f) => s + f.t1 - f.t0, 0), n = mapa.flights.length;
+    st.textContent = `Ruta GPX: ${fmtDur(dur)}${n > 1 ? ` en ${n} tramos` : ''}.`;
+  } else if (mapa.status === 'found') {
     const dur = mapa.flights.reduce((s, f) => s + f.t1 - f.t0, 0);
     const clock = x => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
     st.textContent = `Posición GPS encontrada: ${mapa.flights.length === 1 ? '1 vuelo' : mapa.flights.length + ' vuelos'}, ${fmtDur(dur)} con posición (${mapa.flights.map(f => clock(f.t0) + '–' + clock(f.t1)).join(', ')}).`;
@@ -753,4 +824,4 @@ function mapWheel(dy) {
 }
 syncMapUI();
 
-export { computeMoments, drawGraphic, profAvailable, mapa, momentsProgress, osdScanStart, profGeom, profHit, profMoveTo, profWheel, spdGeom, spdHit, spdMoveTo, spdWheel, prepareMap, mapGeom, flightAt, sampleF, mapHit, mapMoveTo, mapDragEnd, mapWheel };
+export { setGpxTrack, routeGpx, computeMoments, drawGraphic, profAvailable, mapa, momentsProgress, osdScanStart, profGeom, profHit, profMoveTo, profWheel, spdGeom, spdHit, spdMoveTo, spdWheel, prepareMap, mapGeom, flightAt, sampleF, mapHit, mapMoveTo, mapDragEnd, mapWheel };

@@ -30,7 +30,7 @@ Formats: MP4, MOV, TS and AVI (MJPEG).
 - Slow motion and speed ramps (in-between frames created by following the motion), hyperlapse, several sections exported back to back, and "best moments" markers.
 - Social formats (16:9, 4:3, 2K, 9:16, 4:5) with framing and a blurred background.
 - Pilot camera as picture-in-picture or split screen, synced with the DVR.
-- GPS minimap, altitude profile, speedometer and 3D flight, read from the OSD itself (no telemetry files): DJI goggles' LAT/LON and Betaflight's Plus Code. Points of interest from OpenStreetMap and your own marks.
+- GPS minimap, altitude profile, speedometer and 3D flight, read from the OSD itself (no telemetry files). It works today with Betaflight on DJI goggles (LAT/LON with decimals) and analog (Plus Code), and with ArduPilot on DJI goggles (LAT/LON); INAV, ArduPilot on analog, Walksnail, HDZero and decimal LAT/LON on analog need test videos first. Without the position in the OSD, from a GPX track (ArduPilot, INAV, GPS loggers), lined up with the video automatically by comparing the turns in the image with the GPS heading. Points of interest from OpenStreetMap and your own marks.
 - Text, stickers and your logo. Audio cleanup: hum, clicks, loudness normalization.
 
 ## Export
@@ -67,6 +67,7 @@ Deno, headless Chrome, ffmpeg and ffprobe.
 deno run -A tests/run.ts    # load, 1 s export, audio/video sync, several sections (synthetic clip)
 deno run -A tests/avi.ts    # AVI (MJPEG) reader
 deno run -A tests/h264.ts   # export when the H.264 encoder fails (as in Firefox)
+deno run -A tests/gpx.ts    # GPX reader (add DVR files with a Plus Code to also test the automatic sync)
 ```
 
 The other tests (GPS reading, map, 3D flight, points of interest, marks) take a real DVR file as an argument; sample flights aren't included in the repository.
@@ -87,7 +88,8 @@ The other tests (GPS reading, map, 3D flight, points of interest, marks) take a 
 | `js/piloto.js` | Second camera (pilot) |
 | `js/audio.js`, `js/audio-dsp.js`, `js/audio-worker.js` | Audio: decoding, cleanup in a Worker, preview |
 | `js/mapa*.js` | GPS read from the OSD, minimap, profile, speedometer, 3D flight |
-| `js/telemetria.js`, `js/graficos.js` | Drone camera footage with the DVR's GPS; overlays exported as separate files |
+| `js/gpx.js` | GPX tracks and lining them up with the video |
+| `js/telemetria.js`, `js/graficos.js` | Drone camera footage with the DVR's GPS, and GPX tracks; overlays exported as separate files |
 | `js/poi.js` | Points of interest and marks |
 | `js/texto.js`, `js/lut.js` | Text and stickers; `.cube` LUTs |
 | `js/i18n.js`, `js/i18n-en.js` | Languages |

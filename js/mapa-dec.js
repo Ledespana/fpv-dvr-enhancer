@@ -9,15 +9,34 @@
      3. en cada fotograma, puntuar las celdas del número contra las plantillas de 0–9, «.» y «-»
      4. al terminar: varias lecturas posibles por fotograma (los dígitos dudosos) y la misma ruta por Viterbi que
         el Plus Code (trackFromCands)
-   Fuentes: 'hd' (gafas DJI con OSD de Betaflight, lienzo 53×20, celda de 36×54 px a 1920×1080). La fuente
-   analógica (MAX7456) necesita sus plantillas de dígitos y de los símbolos: pendiente de vídeos de prueba.
+   Fuentes: 'hd' (gafas DJI, lienzo 53×20, celda de 36×54 px a 1920×1080). Las gafas dibujan el OSD con la fuente de
+   cada firmware, así que hay un juego de plantillas por firmware: Betaflight (símbolos «LAT»/«LON» de texto) y
+   ArduPilot (globo con «LAT»/«LON» debajo y otras cifras; el número va alineado a la derecha, con huecos antes; DVR de
+   un piloto de r/fpv, Goggles 3, 1/12). Se prueba primero Betaflight y, solo si no encuentra nada en ese fotograma, ArduPilot.
+   La fuente analógica (MAX7456) necesita sus plantillas de dígitos y de los símbolos: pendiente de vídeos de prueba.
    ========================================================================== */
 import { PLANTILLAS_HD } from './mapa-plantillas-hd.js';
+import { PLANTILLAS_HD_ARDU } from './mapa-plantillas-hd-ardu.js';
 import { trackFromCands } from './mapa-osd.js';
 
 const DIG = '0123456789.-';
 
-function loadTemplates(P) {
+/** Símbolos de cada fuente: plantilla de LAT, de LON y de ALT (o null) y cuántas celdas vacías puede haber entre el
+    símbolo y el número (Betaflight: ninguna; ArduPilot alinea el número a la derecha). */
+/** dotMin: nota mínima del punto decimal; maxDec: decimales como mucho (lo que haya detrás no cuenta). En ArduPilot el
+    número va sobre la imagen (en Betaflight, casi siempre sobre la franja negra): el punto sobre el cielo apenas tiene
+    contraste (0,5) y, sin hueco detrás del número, se leen también casillas de la escena.
+    scales: solo a la escala del lienzo de las gafas (Betaflight prueba 5): con 5, el análisis de los vídeos sin
+    posición (todo el analógico) iba 2,5 veces más lento. No se filtra por la forma del vídeo (16:9, 4:3): no es fiable.
+    dropExcursions: quita los trozos cortos que saltan y vuelven (un dígito mal leído varios fotogramas seguidos).
+    fixedDp: el punto va siempre en la misma casilla de la fila (si no se ve, se usa esa).
+    doubtMargin/doubtMax/doubtUpTo: dígitos dudosos que se prueban cambiados (en ArduPilot el 5 y el 6 casan casi igual),
+    solo hasta el decimal doubtUpTo (el 5.º, ~1 m: los de detrás son centímetros y gastaban las dudas).
+    prefixVote: el principio del número (hasta el primer decimal: «52.5», «-1.6») no cambia en un vuelo; se vota en todo el
+    vídeo y pesa en la ruta (en ArduPilot el 5 y el 6 se parecen mucho y sobre el cielo se confunden). */
+const BETAFLIGHT = { name: 'betaflight', lat: 'L', lon: 'N', alt: 'A', skip: 0, dotMin: 0.6, maxDec: null, prefixVote: false, doubtMargin: 0.08, doubtMax: 2, doubtUpTo: null, fixedDp: false, dropExcursions: false };
+const ARDUPILOT = { name: 'ardupilot', lat: 'a', lon: 'o', alt: null, skip: 4, dotMin: 0.4, maxDec: 7, prefixVote: true, doubtMargin: 0.2, doubtMax: 3, doubtUpTo: 5, fixedDp: true, dropExcursions: true, scales: [1] };
+function loadTemplates(P, sym = BETAFLIGHT) {
   const { chars, tw, th, int8 } = P, D = tw * th, K = chars.length;
   const bin = typeof atob === 'function' ? atob(int8) : Buffer.from(int8, 'base64').toString('binary');
   const T = new Float32Array(K * D);
@@ -30,7 +49,7 @@ function loadTemplates(P) {
     for (let i = 0; i < D; i++) T[k * D + i] /= n;
   }
   const idx = c => chars.indexOf(c);
-  return { T, K, D, tw, th, chars, lat: idx('L'), lon: idx('N'), alt: idx('A'), dig: [...DIG].map(idx), dot: idx('.') };
+  return { T, K, D, tw, th, chars, lat: idx(sym.lat), lon: idx(sym.lon), alt: sym.alt ? idx(sym.alt) : -1, dig: [...DIG].map(idx), dot: idx('.'), skip: sym.skip, dotMin: sym.dotMin, maxDec: sym.maxDec, prefixVote: sym.prefixVote, doubtMargin: sym.doubtMargin, doubtMax: sym.doubtMax, doubtUpTo: sym.doubtUpTo, fixedDp: sym.fixedDp, dropExcursions: sym.dropExcursions, scales: sym.scales, name: sym.name };
 }
 
 /** Celda (x0, y0, cw×ch) de g remuestreada a nx×ny, normalizada. Devuelve la varianza (0 = celda lisa). */
@@ -115,10 +134,12 @@ function scoreCell(g, w, h, TT, x, y, cw, ch, ks, tmp, r = 1) {
 /** Lee el número a la derecha del símbolo (x, y): cadena con los mejores caracteres y la calidad. */
 function readNumber(g, w, h, TT, x, y, pw, ch, tmp) {
   const ww = TT.tw * pw / TT.tw, out = [];
-  for (let j = 1; j <= 12; j++) {
+  let lead = 0;   // celdas vacías antes del número (ArduPilot: alineado a la derecha)
+  for (let j = 1; j <= 12 + lead; j++) {
     const cx = x + j * pw;
     if (cx + pw > w + 2) break;
     const { s, blank } = scoreCell(g, w, h, TT, cx, y, ww, ch, TT.dig, tmp);
+    if (blank && !out.length && lead < TT.skip) { lead++; continue; }
     // el punto (diminuto, blanco sobre un cielo claro) puede quedar casi sin contraste: una celda «vacía» entre las
     // primeras, con cifras a los dos lados, cuenta (shape decide si es el punto)
     if (blank && !(out.length && j <= 4 && cx + 2 * pw <= w + 2 && !scoreCell(g, w, h, TT, cx + pw, y, ww, ch, TT.dig, tmp).blank)) break;
@@ -145,15 +166,19 @@ function readAlt(g, w, h, TT, x, y, pw, ch, tmp) {
   return out;
 }
 
-/** ¿Es una lectura plausible de coordenada? Devuelve {dp, score} (posición del punto, nota media) o null. */
-function shape(cells) {
+/** ¿Es una lectura plausible de coordenada? Devuelve {dp, score} (posición del punto, nota media) o null. TT: la fuente
+    (umbral del punto y decimales como mucho; sin TT, los de Betaflight). */
+function shape(cells, TT, dpHint) {
   if (cells.length < 6) return null;
   const DOT = 10, MINUS = 11;
-  let dp = -1, best = 0.6;
+  let dp = -1, best = TT ? TT.dotMin : 0.6;
   for (let j = 1; j <= Math.min(4, cells.length - 3); j++) if (cells[j][DOT] > best) { best = cells[j][DOT]; dp = j; }
+  // sin punto visible: el de siempre en esa fila, si la fuente lo tiene fijo (ArduPilot: 7 decimales alineados)
+  if (dp < 0 && TT && TT.fixedDp && dpHint > 0 && cells.length >= dpHint + 1 + (TT.maxDec || 4)) dp = dpHint;
   if (dp < 0) return null;
+  const end = TT && TT.maxDec != null ? Math.min(cells.length, dp + 1 + TT.maxDec) : cells.length;
   let sum = 0, n = 0;
-  for (let j = 0; j < cells.length; j++) {
+  for (let j = 0; j < end; j++) {
     if (j === dp) continue;
     let m = -1;
     for (let k = 0; k < 10; k++) m = Math.max(m, cells[j][k]);
@@ -188,13 +213,20 @@ function findSymbol(g, w, h, TT, k, cw, ch) {
   return picked;
 }
 
+/** Localiza LAT y LON con la primera fuente que los encuentre (en orden: Betaflight, ArduPilot). Devuelve lo mismo
+    que locateBoth y la fuente (TT), o null. */
+function locateAny(g, w, h, fonts) {
+  for (const TT of fonts) { const r = locateBoth(g, w, h, TT); if (r) return { ...r, TT }; }
+  return null;
+}
+
 /** Localiza LAT y LON en un fotograma. Devuelve {lat:{x,y}, lon:{x,y}, pw, ch, score} o null. */
 function locateBoth(g, w, h, TT) {
   const tmp = new Float32Array(TT.D);
   // celda base: la del lienzo HD de DJI (36×54 a 1920×1080) a la escala del fotograma, y algo más grande o pequeña
   const bw = w * 18 / 960, bh = h * 27 / 540;
   let best = null;
-  for (const sc of [1, 0.9, 1.1, 0.8, 1.25]) {
+  for (const sc of TT.scales || [1, 0.9, 1.1, 0.8, 1.25]) {
     const cw = bw * sc, ch = bh * sc, found = {};
     for (const [name, k] of [['lat', TT.lat], ['lon', TT.lon]]) {
       let top = null;
@@ -207,10 +239,10 @@ function locateBoth(g, w, h, TT) {
           if (s > bp[0]) bp = [s, cx + dx, cy + dy];
         }
         if (bp[0] < 0.7) continue;
-        const sh = shape(readNumber(g, w, h, TT, bp[1], bp[2], cw, ch, tmp));
+        const sh = shape(readNumber(g, w, h, TT, bp[1], bp[2], cw, ch, tmp), TT);
         if (!sh || sh.score < 0.7) continue;
         const score = 0.4 * bp[0] + 0.6 * sh.score;
-        if (!top || score > top.score) top = { x: bp[1], y: bp[2], score };
+        if (!top || score > top.score) top = { x: bp[1], y: bp[2], score, dp: sh.dp };
       }
       if (!top) break;
       found[name] = top;
@@ -228,7 +260,8 @@ function locateBoth(g, w, h, TT) {
    ========================================================================== */
 function createDecReader(fuente = 'hd') {
   if (fuente !== 'hd') throw new Error('Fuente de OSD no disponible: ' + fuente);
-  const TT = loadTemplates(PLANTILLAS_HD);
+  const fonts = [loadTemplates(PLANTILLAS_HD), loadTemplates(PLANTILLAS_HD_ARDU, ARDUPILOT)];
+  let TT = fonts[0];   // la fuente con la que se localizó (hasta entonces, Betaflight)
   let loc = null, prev = null;
   const pending = [], frames = [];
   let tries = 0, since = 0;
@@ -239,7 +272,7 @@ function createDecReader(fuente = 'hd') {
     for (let pw = loc.pw * 0.97; pw <= loc.pw * 1.03; pw += loc.pw * 0.003) {
       let sum = 0;
       for (const p of pending) for (const s of [loc.lat, loc.lon]) {
-        const cells = readNumber(p.g, p.w, p.h, TT, s.x, s.y, pw, loc.ch, tmp), sh = shape(cells);
+        const cells = readNumber(p.g, p.w, p.h, TT, s.x, s.y, pw, loc.ch, tmp), sh = shape(cells, TT);
         sum += sh ? sh.score * cells.length : 0;
       }
       if (sum > best[0]) best = [sum, pw];
@@ -307,12 +340,15 @@ function createDecReader(fuente = 'hd') {
       if (pending.length > 8) pending.shift();
       if (tries < 150 && (++since) >= 6) {
         since = 0; tries++;
-        const r = locateBoth(g, w, h, TT);
+        // ArduPilot, uno de cada dos intentos: mientras no hay posición, el worker pasa cada fotograma por los dos lectores
+        // (Plus Code y decimal) y, si tarda, la app lee menos fotogramas del analógico (1 por segundo hasta «encontrada»)
+        const r = locateAny(g, w, h, tries & 1 ? fonts : fonts.slice(0, 1));
         if (!r) return;
-        const same = prev && Math.abs(prev.lat.x - r.lat.x) < 4 && Math.abs(prev.lat.y - r.lat.y) < 4 && Math.abs(prev.lon.x - r.lon.x) < 4;
+        const same = prev && prev.TT === r.TT && Math.abs(prev.lat.x - r.lat.x) < 4 && Math.abs(prev.lat.y - r.lat.y) < 4 && Math.abs(prev.lon.x - r.lon.x) < 4;
         prev = r;
         if (!same) return;
-        loc = r; refinePitch(); locateAlt();
+        loc = r; TT = r.TT; refinePitch(); locateAlt();
+        loc.dp = { lat: r.lat.dp, lon: r.lon.dp };   // posición del punto en cada fila (para las fuentes con fixedDp)
         for (const p of pending) readFrame(p.g, p.w, p.h, p.t);
         pending.length = 0;
       }
@@ -322,8 +358,8 @@ function createDecReader(fuente = 'hd') {
 }
 
 /** Lecturas posibles de un número: la mejor y variantes con los dígitos más dudosos cambiados. */
-function variants(cells, nDec) {
-  const sh = shape(cells);
+function variants(cells, nDec, TT, dpHint) {
+  const sh = shape(cells, TT, dpHint);
   if (!sh) return null;
   const { dp } = sh;
   if (cells.length < dp + 1 + nDec) return null;
@@ -342,10 +378,15 @@ function variants(cells, nDec) {
   const base = new Map(pos.map(([j, o]) => [j, o[0][0]]));
   const str = m => { let s = ''; for (let j = 0; j < dp + 1 + nDec; j++) s += j === dp ? '.' : m.get(j); return s; };
   const out = [{ s: str(base), pen: 0 }];
-  // los dos dígitos con menos margen, si es pequeño
-  const doubt = pos.map(([j, o]) => [j, o[0][1] - o[1][1], o[1][0]]).filter(d => d[1] < 0.08).sort((a, b) => a[1] - b[1]).slice(0, 2);
-  for (const [j, m, c] of doubt) { const v = new Map(base); v.set(j, c); out.push({ s: str(v), pen: m }); }
-  if (doubt.length === 2) { const v = new Map(base); v.set(doubt[0][0], doubt[0][2]); v.set(doubt[1][0], doubt[1][2]); out.push({ s: str(v), pen: doubt[0][1] + doubt[1][1] }); }
+  // los dígitos con menos margen, si es pequeño (Betaflight: 2 por debajo de 0,08; ArduPilot: 3 por debajo de 0,2), y
+  // todas sus combinaciones (con 2: cada uno y los dos juntos, en ese orden)
+  const MARG = TT ? TT.doubtMargin : 0.08, ND = TT ? TT.doubtMax : 2, upTo = TT && TT.doubtUpTo ? dp + TT.doubtUpTo : Infinity;
+  const doubt = pos.map(([j, o]) => [j, o[0][1] - o[1][1], o[1][0]]).filter(d => d[1] < MARG && d[0] <= upTo).sort((a, b) => a[1] - b[1]).slice(0, ND);
+  for (let mask = 1; mask < 1 << doubt.length; mask++) {
+    const v = new Map(base); let pen = 0;
+    doubt.forEach(([j, m, c], i) => { if (mask & (1 << i)) { v.set(j, c); pen += m; } });
+    out.push({ s: str(v), pen });
+  }
   return out;
 }
 
@@ -355,13 +396,34 @@ function decodeDec(frames, loc) {
   // número de decimales (7 por defecto en Betaflight, 4 con «4 decimales»): ¿hay dígitos tras el 5.º decimal?
   let n7 = 0, n4 = 0;
   for (const f of frames) for (const c of [f.lat, f.lon]) {
-    const sh = shape(c); if (!sh) continue;
+    const sh = shape(c, loc.TT); if (!sh) continue;
     if (c.length >= sh.dp + 8) n7++; else if (c.length >= sh.dp + 5) n4++;
   }
   const nDec = n7 >= n4 ? 7 : 4;
+  // principio votado (solo en las fuentes que lo piden): penaliza las lecturas que no empiezan así y añade la que sí
+  const TT = loc.TT;
+  const vote = key => {
+    if (!TT.prefixVote) return null;
+    const m = new Map();
+    for (const f of frames) { const v = variants(f[key], nDec, TT); if (v) { const p = v[0].s.slice(0, v[0].s.indexOf('.') + 2); m.set(p, (m.get(p) || 0) + 1); } }
+    let best = null, bn = 0;
+    for (const [p, n] of m) if (n > bn) { bn = n; best = p; }
+    return best;
+  };
+  const pre = { lat: vote('lat'), lon: vote('lon') };
+  const withPrefix = (V, p) => {
+    if (!V || !p) return V;
+    const out = [], seen = new Set(), add = v => { if (!seen.has(v.s)) { seen.add(v.s); out.push(v); } };
+    for (const v of V) {
+      if (v.s.startsWith(p)) { add(v); continue; }
+      add({ s: v.s, pen: v.pen + 0.3 });
+      if (v.s.indexOf('.') === p.indexOf('.')) add({ s: p + v.s.slice(p.length), pen: v.pen + 0.15 });
+    }
+    return out;
+  };
   const cands = [];
   for (const f of frames) {
-    const A = variants(f.lat, nDec), B = variants(f.lon, nDec);
+    const A = withPrefix(variants(f.lat, nDec, TT, loc.dp && loc.dp.lat), pre.lat), B = withPrefix(variants(f.lon, nDec, TT, loc.dp && loc.dp.lon), pre.lon);
     if (!A || !B) continue;
     const list = [];
     for (const a of A) for (const b of B) {
@@ -371,9 +433,41 @@ function decodeDec(frames, loc) {
     }
     if (list.length) cands.push({ t: f.t, list });
   }
-  const flights = trackFromCands(cands);
+  let flights = trackFromCands(cands);
+  if (flights && TT.dropExcursions) flights = dropExcursions(flights);
   if (!flights) return null;
-  return { format: 'dec', decimals: nDec, row: { lat: loc.lat, lon: loc.lon, pw: loc.pw, ch: loc.ch }, frames: frames.length, flights, alt: altTrack(frames) };
+  return { format: 'dec', font: loc.TT.name, decimals: nDec, row: { lat: loc.lat, lon: loc.lon, pw: loc.pw, ch: loc.ch }, frames: frames.length, flights, alt: altTrack(frames) };
+}
+
+/** Un dígito mal leído durante 1–3 s (el 5 y el 6 de ArduPilot) deja una excursión: unos puntos desplazados 60–130 m.
+    Se corta la ruta en los saltos de más de 45 m/s y en los huecos de más de 2 s, y se quitan los trozos de menos de
+    4 s: en medio, si lo de antes y lo de después encajan entre sí (a 40 m/s como mucho); en un extremo, siempre que
+    quede un trozo largo (la mayoría manda). */
+function dropExcursions(flights) {
+  const out = [];
+  for (const f of flights) {
+    const P = f.points, kx = 111320 * Math.cos(P[0].lat * Math.PI / 180), ky = 110540;
+    const d = (a, b) => Math.hypot((b.lng - a.lng) * kx, (b.lat - a.lat) * ky);
+    const runs = [[P[0]]];
+    for (let i = 1; i < P.length; i++) {
+      const dt = P[i].t - P[i - 1].t;
+      if (dt > 2 || d(P[i - 1], P[i]) / Math.max(0.05, dt) > 45) runs.push([P[i]]); else runs[runs.length - 1].push(P[i]);
+    }
+    const long = r => r[r.length - 1].t - r[0].t >= 4;
+    if (!runs.some(long)) { out.push(f); continue; }
+    const keep = runs.filter((r, i) => {
+      if (long(r)) return true;
+      // los trozos largos más cercanos a cada lado (los cortos de en medio pueden ser también excursiones)
+      let i0 = i - 1; while (i0 >= 0 && !long(runs[i0])) i0--;
+      let i1 = i + 1; while (i1 < runs.length && !long(runs[i1])) i1++;
+      if (i0 < 0 || i1 >= runs.length) return false;   // en un extremo: manda lo largo
+      const a = runs[i0][runs[i0].length - 1], b = runs[i1][0];
+      return d(a, b) / Math.max(0.2, b.t - a.t) > 40;   // lo de alrededor no encaja: no es una excursión
+    });
+    const pts = keep.flat();
+    if (pts.length >= 25) out.push({ ...f, t0: pts[0].t, t1: pts[pts.length - 1].t, points: pts });
+  }
+  return out.length ? out : null;
 }
 
 /** Altitud del OSD a lo largo del vuelo [{t, a}] (m, relativa al despegue), sin las lecturas que se salen de la
@@ -407,10 +501,10 @@ export { createDecReader, altValue };
 
 /** Solo para pruebas: localiza y lee LAT/LON en un único fotograma. */
 export function debugReadDec(g, w, h) {
-  const TT = loadTemplates(PLANTILLAS_HD), loc = locateBoth(g, w, h, TT);
+  const loc = locateAny(g, w, h, [loadTemplates(PLANTILLAS_HD), loadTemplates(PLANTILLAS_HD_ARDU, ARDUPILOT)]);
   if (!loc) return null;
-  const tmp = new Float32Array(TT.D), rd = s => {
-    const c = readNumber(g, w, h, TT, s.x, s.y, loc.pw, loc.ch, tmp), v = variants(c, 7) || variants(c, 4);
+  const TT = loc.TT, tmp = new Float32Array(TT.D), rd = s => {
+    const c = readNumber(g, w, h, TT, s.x, s.y, loc.pw, loc.ch, tmp), v = variants(c, 7, TT) || variants(c, 4, TT);
     return v ? v[0].s : null;
   };
   return { loc, lat: rd(loc.lat), lon: rd(loc.lon) };

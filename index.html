@@ -606,6 +606,16 @@
 
           <!-- Minimapa GPS (experimental) -->
           <div id="mapSection" class="hidden">
+            <!-- Ruta GPX: para quien no tiene la posición en el OSD (telemetria.js, gpx.js) -->
+            <div class="section hidden" id="gpxSec">
+              <h3><span>Ruta GPX <sup class="beta">beta</sup><i class="info" tabindex="0" data-tip="¿Sin la posición en el OSD? Carga la ruta del vuelo en GPX: el log de ArduPilot o INAV convertido a GPX (Mission Planner lo hace), un registrador GPS o una app del móvil. Se coloca sola en el tiempo del vídeo comparando los giros; si no cuadra, arrastra la barra GPS de la línea de tiempo.">i</i></span></h3>
+              <button class="btn" id="gpxBtn" style="width:100%">Cargar ruta GPX…</button>
+              <input type="file" id="gpxInput" accept=".gpx,.GPX,application/gpx+xml" hidden>
+              <div class="hidden" id="gpxOn">
+                <p class="hint" id="gpxStatus"></p>
+                <button class="linkbtn" id="gpxOff">Quitar la ruta GPX</button>
+              </div>
+            </div>
             <div class="section" id="mapNeed"><details class="adv">
               <summary>Cómo activarlo</summary>
               <ol class="hint how-to">
@@ -614,7 +624,7 @@
                   <img src="img/mapa/betaflight-plus-code.png" alt="Betaflight: GPS latitude → Using Open Location Code" loading="lazy"></li>
                 <li>Graba el DVR de las gafas con el OSD.</li>
               </ol>
-              <p class="hint">Se leen el formato decimal del OSD HD de las gafas DJI y el Plus Code; el decimal del OSD analógico llegará cuando tengamos vídeos de prueba. El vídeo no sale de tu equipo; para el relieve del mapa se descargan datos de elevación de la zona (Mapzen / AWS Terrain Tiles, datos abiertos). Sin conexión, el mapa usa una cuadrícula.</p>
+              <p class="hint">Por ahora funciona con Betaflight en gafas DJI (LAT/LON con decimales) y en analógico (Plus Code), y con ArduPilot en gafas DJI (LAT/LON). INAV, ArduPilot en analógico, Walksnail, HDZero y el decimal del analógico llegarán cuando tengamos vídeos de prueba. El vídeo no sale de tu equipo; para el relieve del mapa se descargan datos de elevación de la zona (Mapzen / AWS Terrain Tiles, datos abiertos). Sin conexión, el mapa usa una cuadrícula.</p>
             </details>
             <p class="hint" id="gpsReportP">¿Se ve LAT/LON en el OSD y no lo encuentra? <a id="gpsReport" href="/es/guia?kind=gps#es-report" target="_blank" rel="noopener">Mándanos el vídeo</a> y lo arreglamos.</p></div>
           </div>
@@ -687,18 +697,19 @@
             </div>
           </div>
           <div class="section hidden" id="gSec">
-            <h3><span>Solo gráficos <sup class="beta">beta</sup><i class="info" tabindex="0" data-tip="Un archivo por gráfico, con la duración de la exportación, para ponerlo encima del vídeo de la cámara del dron en tu editor (en el segundo 0). MP4: cada gráfico llena su rectángulo y sirve en cualquier app. MOV transparente: sin fondo, para DaVinci Resolve, Premiere o Final Cut. El vuelo 3D sale siempre en MP4, con su cielo y su terreno.">i</i></span></h3>
+            <h3><span>Solo gráficos <sup class="beta">beta</sup><i class="info" tabindex="0" data-tip="Un archivo por gráfico, con el vuelo entero (la duración del vídeo), para ponerlo encima del vídeo original o del de la cámara del dron en tu editor, en el segundo 0. MP4: cada gráfico llena su rectángulo y sirve en cualquier app. MOV transparente: sin fondo, para DaVinci Resolve, Premiere o Final Cut. El vuelo 3D sale siempre en MP4, con su cielo y su terreno. GPX: la ruta del vuelo entero, para Google Earth, Strava o tu herramienta de telemetría (la hora es aproximada).">i</i></span></h3>
             <div class="seg four" id="gKinds">
               <button data-gk="mini" class="active"><b>Minimapa</b></button>
               <button data-gk="prof" class="active"><b>Perfil</b></button>
               <button data-gk="spd" class="active"><b>Velocidad</b></button>
               <button data-gk="v3d"><b>3D</b></button>
+              <button data-gk="gpx"><b>GPX</b></button>
             </div>
             <div class="seg two" id="gFmtSeg" style="margin-top:8px">
               <button data-gfmt="mp4" class="active"><b>MP4</b>cualquier app</button>
               <button data-gfmt="mov"><b>MOV transparente</b>editores</button>
             </div>
-            <p class="hint hidden" id="gMovNote">Para DaVinci Resolve, Premiere o Final Cut: sin fondo, listo para poner encima. El reproductor del ordenador no lo abre (es normal) y pesa más: unos 500 MB por minuto el minimapa.</p>
+            <p class="hint hidden" id="gMovNote">Para DaVinci Resolve, Premiere o Final Cut: sin fondo, listo para poner encima. El reproductor del ordenador no lo abre (es normal) y pesa más: unos 500 MB por minuto el minimapa. <span id="gMovSize"></span></p>
             <button class="btn" id="gExport" style="width:100%;margin-top:10px">Exportar gráficos</button>
           </div>
           <div class="section">

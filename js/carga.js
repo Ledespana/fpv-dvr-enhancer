@@ -40,6 +40,7 @@ $('#fileInput').addEventListener('change', e => { const f = e.target.files[0]; i
 })();
 
 async function loadFile(file, opts = {}) {
+  const orig = file;   // el archivo elegido (un AVI o un .ts se sustituyen por el MP4 convertido)
   const ext = (file.name.match(/\.([a-z0-9]{1,5})$/i)?.[1] || '?').toLowerCase();
   // .ts de las gafas (HDZero y otras): se convierte a MP4 en el navegador, sin recomprimir
   if (isTsName(file.name) || (!/\.(mp4|mov|m4v)$/i.test(file.name) && await looksLikeTs(file).catch(() => false))) {
@@ -82,6 +83,8 @@ async function loadFile(file, opts = {}) {
   if (!state.ui.custom) state.ui.auto = true;   // cada vídeo nuevo: Señal elegida por el análisis
   if (state.url) URL.revokeObjectURL(state.url);
   state.file = file; state.url = URL.createObjectURL(file); state.info = null;
+  // fecha del archivo elegido (la exportación de la ruta en GPX la usa si el MP4 no trae la suya o es una conversión)
+  state.fileDate = { modified: orig.lastModified || null, converted: file !== orig };
   // otro vídeo: sin telemetría, salvo al poner el vídeo de la cámara en lugar del DVR (telemetria.js)
   state.tele = opts.tele || { file: null, name: '', off: 0, status: 'idle', conf: 0 }; dispatchEvent(new Event('tele'));
   $('#fileName').innerHTML = '<b></b> · ' + (file.size / 1024 ** 2).toFixed(0) + ' MB';
@@ -237,6 +240,8 @@ async function demux(file) {
     }
   }
   const out = {
+    // fecha de creación del MP4 (mvhd; en las gafas DJI, el inicio de la grabación); null si no la trae (1904/1970)
+    created: info.created instanceof Date && info.created.getTime() > Date.UTC(2010, 0, 1) ? info.created.getTime() : null,
     video: {
       codec: vt.codec, width: vt.video.width, height: vt.video.height, timescale: vt.timescale,
       samples: vtrak.samples, description, fps: vt.nb_samples / (vt.duration / vt.timescale),
