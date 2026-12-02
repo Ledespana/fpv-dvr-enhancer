@@ -23,7 +23,11 @@ const mapa = { status: 'idle', res: null, flights: [], tiles: null, frames: 0 };
 // El GPS puede tardar minutos en tener posición (p. ej. un DVR analógico donde aparece en el 1:50), así que se busca
 // en todo el vídeo. Pasados los primeros segundos sin encontrarla, se mira solo un fotograma por segundo (leer el OSD
 // es lo más caro); en cuanto aparece, se vuelve al ritmo normal para leer la ruta entera.
-const SLOW_AFTER_S = 30, SLOW_STEP_S = 1;
+// Sin posición pasados SLOW_AFTER_S s de vídeo: un fotograma por segundo al lector, salvo si un lector acaba de ver su firma
+// (falta confirmarla): entonces a ritmo normal mientras la cola del worker no pase de HINT_QUEUE_MB. Con INAV analógico el
+// aviso de «encontrada» llegaba con la app 100 s por delante y la ruta salía a 1 por segundo; con DJI y ArduPilot (GPS desde
+// el segundo 50) la pista vuelve al ritmo normal en cuanto aparece la posición y se confirma antes.
+const SLOW_AFTER_S = 30, SLOW_STEP_S = 1, HINT_QUEUE_MB = 150;
 let worker = null, job = 0;
 let tilesJob = 0;   // relieve de la ruta actual (cambia con otro vídeo o al poner o quitar una ruta GPX)
 
@@ -85,8 +89,9 @@ function osdScanStart(fps, crop = null) {
     if (my !== job) return;
     motionSample(r, t);
     if (!worker || worker.noGps) return;   // sin GPS (el worker avisó «none»): ya no se lee el OSD, solo el movimiento
-    // aún sin posición pasados los primeros segundos: un fotograma por segundo al lector
-    if (mapa.status === 'scan' && t > SLOW_AFTER_S) { if (t < nextSlow) return; nextSlow = t + SLOW_STEP_S * 0.95; }
+    // aún sin posición pasados los primeros segundos y sin pista (o con la cola del lector llena): uno por segundo
+    const slow = !worker.hint || (mapa.frames - (worker.done || 0)) * r.g.byteLength > HINT_QUEUE_MB * 1e6;
+    if (mapa.status === 'scan' && t > SLOW_AFTER_S && slow) { if (t < nextSlow) return; nextSlow = t + SLOW_STEP_S * 0.95; }
     worker.postMessage({ type: 'frame', g: r.g.buffer, w: r.w, h: r.h, crop: r.crop, t }, [r.g.buffer]); mapa.frames++;
   };
   const push = frame => {
@@ -120,6 +125,7 @@ function osdScanStart(fps, crop = null) {
 function onWorker(m, my) {
   if (my !== job) return;
   // con una ruta GPX puesta manda ella: la lectura del OSD sigue (movimiento y su ruta, por si se quita el GPX)
+  if (m.type === 'progress') { if (worker) { worker.readT = m.t; worker.done = m.n; worker.hint = m.hint; } return; }
   if (mapa.gpx && m.type !== 'done') { if (m.type === 'none') worker.noGps = true; return; }
   if (m.type === 'located') { mapa.status = 'reading'; syncMapUI(); return; }
   if (m.type === 'error') { console.warn('[mapa]', m.error); mapa.status = 'error'; mapa.scanning = false; syncMapUI(); return; }

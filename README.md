@@ -30,7 +30,7 @@ Formats: MP4, MOV, TS and AVI (MJPEG).
 - Slow motion and speed ramps (in-between frames created by following the motion), hyperlapse, several sections exported back to back, and "best moments" markers.
 - Social formats (16:9, 4:3, 2K, 9:16, 4:5) with framing and a blurred background.
 - Pilot camera as picture-in-picture or split screen, synced with the DVR.
-- GPS minimap, altitude profile, speedometer and 3D flight, read from the OSD itself (no telemetry files). It works today with Betaflight on DJI goggles (LAT/LON with decimals) and analog (Plus Code), and with ArduPilot on DJI goggles (LAT/LON); INAV, ArduPilot on analog, Walksnail, HDZero and decimal LAT/LON on analog need test videos first. Without the position in the OSD, from a GPX track (ArduPilot, INAV, GPS loggers), lined up with the video automatically by comparing the turns in the image with the GPS heading. Points of interest from OpenStreetMap and your own marks.
+- GPS minimap, altitude profile, speedometer and 3D flight, read from the OSD itself (no telemetry files). It works today with Betaflight on DJI goggles (LAT/LON with decimals) and analog (Plus Code), with ArduPilot on DJI goggles (LAT/LON) and with INAV on analog (LAT/LON, beta); ArduPilot on analog, INAV on DJI, Walksnail, HDZero and Betaflight's decimal LAT/LON on analog need test videos first. Without the position in the OSD, from a GPX track (ArduPilot, INAV, GPS loggers), lined up with the video automatically by comparing the turns in the image with the GPS heading. Points of interest from OpenStreetMap and your own marks.
 - Text, stickers and your logo. Audio cleanup: hum, clicks, loudness normalization.
 
 ## Export

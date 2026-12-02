@@ -175,7 +175,7 @@ function createOsdReader(perfil = 'analog') {
     const r = findRow(g, TT, prof);
     if (!r) return false;
     // confirmación: el mismo sitio en otro fotograma reciente
-    if (!locate.prev || Math.abs(locate.prev.x - r.x) > 3 || Math.abs(locate.prev.y - r.y) > 3) { locate.prev = r; return false; }
+    if (!locate.prev || Math.abs(locate.prev.x - r.x) > 3 || Math.abs(locate.prev.y - r.y) > 3) { locate.prev = r; locate.prevTry = tries; return false; }
     row = r; return true;
   }
 
@@ -231,6 +231,8 @@ function createOsdReader(perfil = 'analog') {
   return {
     perfil, size: [prof.w, prof.h],
     get located() { return !!row; },
+    // visto hace poco (en los últimos 4 intentos) y falta confirmarlo: la app sigue a ritmo normal hasta entonces (mapa.js)
+    get hinted() { return !!row || (!!locate.prev && tries - locate.prevTry <= 4); },
     get count() { return frames.length; },
     /** g: luminancia (Uint8Array w×h del perfil), t: segundos de vídeo. */
     push(g, t) {
@@ -329,7 +331,9 @@ function decodeTrack(frames, row, TT, prof) {
 /** Ruta a partir de varias lecturas posibles por fotograma ({t, list: [{lat, lng, code, pen}]}): Viterbi con la
     velocidad que un dron puede volar, fuera los puntos sueltos, y vuelos separados por huecos. Lo comparten el
     lector de Plus Code y el de coordenadas decimales (mapa-dec.js). */
-function trackFromCands(cands) {
+/** opts.hardJump: un salto imposible (más del doble de VMAX y 25 m) no se paga con un coste grande sino que no se da
+    (INAV analógico: un dígito mal leído varios segundos seguidos salía más barato que corregirlo fotograma a fotograma). */
+function trackFromCands(cands, opts = {}) {
   if (cands.length < 10) return null;
   const lat0 = cands[0].list[0].lat, lng0 = cands[0].list[0].lng;
   const kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540;
@@ -345,7 +349,7 @@ function trackFromCands(cands) {
       let bv = Infinity, bi = 0;
       for (let b = 0; b < P.length; b++) {
         const d = Math.hypot(Q[a].x - P[b].x, Q[a].y - P[b].y);
-        const tr = dt > 8 ? 0 : (Math.max(0, d - VMAX * dt) / 8) ** 2 + d / 40;
+        const tr = dt > 8 ? 0 : opts.hardJump && d > 2 * VMAX * dt + 25 ? 1e5 + d : (Math.max(0, d - VMAX * dt) / 8) ** 2 + d / 40;
         const v = cost[b] + tr;
         if (v < bv) { bv = v; bi = b; }
       }

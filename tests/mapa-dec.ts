@@ -1,19 +1,21 @@
-// Prueba del lector de coordenadas decimales del OSD (LAT/LON) con un DVR real de las gafas DJI:
-//   deno run -A tests/mapa-dec.ts VIDEO [DUMPJSON=salida.json]
-// Probado: DJI_1056 y DJI_1063 (Betaflight) y DJI_0022 (ArduPilot, Goggles 3, un piloto de r/fpv).
+// Prueba del lector de coordenadas decimales del OSD (LAT/LON) con un DVR real:
+//   deno run -A tests/mapa-dec.ts VIDEO [DUMPJSON=salida.json] [FUENTE=analog]
+// Probado: DJI_1056 y DJI_1063 (Betaflight) y DJI_0022 (ArduPilot, Goggles 3, un piloto de r/fpv). FUENTE=analog: OSD
+// analógico de INAV en el fotograma reescalado a 640×480, como lo lee la app (Sky Surfer, Example plane 1, Dart 250).
 // Comprobaciones: se encuentra la ruta, sin saltos imposibles y sin huecos grandes.
 import { createDecReader } from '../js/mapa-dec.js';
 const [video] = Deno.args;
-const W = 960, H = 540, FS = W * H;
+const ANALOG = Deno.env.get('FUENTE') === 'analog';
+const W = ANALOG ? 640 : 960, H = ANALOG ? 480 : 540, FS = W * H;
 const t0 = performance.now();
-const p = new Deno.Command('ffmpeg', { args: ['-v', 'error', '-i', video, '-vf', `fps=5,scale=${W}:${H}:flags=area`, '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], stdout: 'piped' }).spawn();
-const reader = createDecReader('hd');
+const p = new Deno.Command('ffmpeg', { args: ['-v', 'error', '-i', video, '-vf', `fps=${Deno.env.get("FPS") || 5},scale=${W}:${H}:flags=${ANALOG ? 'bilinear' : 'area'}`, '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], stdout: 'piped' }).spawn();
+const reader = createDecReader(ANALOG ? 'analog' : 'hd');
 let buf = new Uint8Array(0), n = 0, tPush = 0;
 for await (const chunk of p.stdout) {
   const nb = new Uint8Array(buf.length + chunk.length); nb.set(buf); nb.set(chunk, buf.length); buf = nb;
   while (buf.length >= FS) {
     const a = performance.now();
-    reader.push(buf.slice(0, FS), W, H, n / 5); n++;
+    reader.push(buf.slice(0, FS), W, H, n / +(Deno.env.get("FPS") || 5)); n++;
     tPush += performance.now() - a;
     buf = buf.slice(FS);
   }
