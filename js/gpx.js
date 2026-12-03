@@ -202,6 +202,33 @@ function syncGpx(res, video, dur) {
   return { off: (c1.L0 + k + frac) * STEP - TURN_LAG, conf, score: S[k] };
 }
 
+/** Retraso del rumbo de una ruta frente al giro de la imagen, en s (la ruta va «lag» por detrás: tiempo de la ruta =
+    tiempo del vídeo + lag). En la ruta leída del OSD el minimapa giraba 1–2,5 s después que la imagen en cuadricópteros
+    (la cámara gira y la trayectoria la sigue después; más el retraso del GPS y del OSD): «GPS is delayed with the
+    video» (formulario, 30/11). Pico de la correlación del giro con signo entre −1 y 4 s; null si no es claro (r < 0,3:
+    pocos giros) o no hay con qué. res: ruta en el tiempo del vídeo; video: videoMeter().curves(). */
+function turnLag(res, video, dur) {
+  const nV = Math.max(1, Math.ceil(dur / STEP));
+  if (!res || !res.flights || !res.flights.length || video.turn.length < 50) return null;
+  const G = gpsCurves(res), T = smooth(onGrid(video.turn, 'v', nV), 1), GD = smooth(G.D, 1);
+  const pear = L => {
+    let sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0, c = 0;
+    for (let i = Math.max(0, -L); i < T.length && i + L < GD.length; i++) {
+      const a = T[i], b = GD[i + L]; if (isNaN(a) || isNaN(b)) continue;
+      sa += a; sb += b; saa += a * a; sbb += b * b; sab += a * b; c++;
+    }
+    if (c < 50) return NaN;
+    const v = (saa / c - (sa / c) ** 2) * (sbb / c - (sb / c) ** 2);
+    return v > 0 ? (sab / c - sa / c * sb / c) / Math.sqrt(v) : NaN;
+  };
+  let best = null;
+  for (let L = -5; L <= 20; L++) { const r = pear(L); if (isFinite(r) && (!best || r > best.r)) best = { L, r }; }
+  if (!best || best.r < 0.3) return null;
+  const a = pear(best.L - 1), b = best.r, c = pear(best.L + 1), den = a - 2 * b + c;
+  const frac = isFinite(a) && isFinite(c) && den < 0 ? Math.max(-0.5, Math.min(0.5, 0.5 * (a - c) / den)) : 0;
+  return { lag: (best.L + frac) * STEP, r: best.r };
+}
+
 /** Lado mayor de la zona de la ruta, en km. */
 function extentKm(res) {
   const all = res.flights.flatMap(f => f.points);
@@ -218,4 +245,4 @@ function cropGpx(res, t0, t1) {
   return { ...res, flights, alt: res.alt ? res.alt.filter(p => p.t >= t0 && p.t <= t1) : null };
 }
 
-export { cropGpx, extentKm, parseGpx, syncGpx, videoMeter, TW as GPX_TW, TH as GPX_TH };
+export { cropGpx, extentKm, parseGpx, syncGpx, turnLag, videoMeter, TW as GPX_TW, TH as GPX_TH };

@@ -22,7 +22,7 @@
 import { PLANTILLAS_HD } from './mapa-plantillas-hd.js';
 import { PLANTILLAS_HD_ARDU } from './mapa-plantillas-hd-ardu.js';
 import { PLANTILLAS_INAV } from './mapa-plantillas-inav.js';
-import { trackFromCands } from './mapa-osd.js';
+import { trackFromCands, cleanChain } from './mapa-osd.js';
 
 const DIG = '0123456789.-';
 
@@ -753,8 +753,8 @@ function decodeDec(frames, loc, means = null) {
   }
   let flights = trackFromCands(cands, { hardJump: !!TT.halfDot });
   if (flights && TT.dropExcursions) flights = dropExcursions(flights);
-  // INAV: la ruta nunca une dos puntos a una velocidad imposible (cleanChain)
-  if (flights && TT.halfDot) flights = cleanChain(flights);
+  // la ruta nunca une dos puntos a una velocidad imposible (cleanChain, mapa-osd.js): aviones de INAV a 40 m/s, el resto a 55
+  if (flights) flights = cleanChain(flights, { VMAX: TT.halfDot ? 40 : 55 });
   if (flights && TT.smoothS) flights = smoothFlights(flights, TT.smoothS);
   if (!flights) return null;
   // INAV: control de calidad. Con un DVR que dibuja la fuente muy distinto, las cifras fallan, los filtros tiran casi todo y lo
@@ -766,60 +766,6 @@ function decodeDec(frames, loc, means = null) {
   return { format: 'dec', font: loc.TT.name, decimals: TT.decimalsPerRow ? Math.min(dec.lat, dec.lon) : nDec, row: { lat: loc.lat, lon: loc.lon, pw: loc.pw, ch: loc.ch }, frames: frames.length, prefix: pre, flights, alt: altTrack(frames) };
 }
 
-/** INAV analógico: una cifra mal leída varios segundos seguidos deja trozos de ruta coherentes pero en otro sitio; la app los
-    unía con rectas (900 m en 0,2 s en un DVR real). Se corta en los saltos imposibles y en los huecos de más de GAP s; los trozos
-    largos (ANCHOR s) mandan, salvo uno que no encaje con ninguno de sus dos vecinos cuando estos encajan entre sí; un trozo
-    corto se queda solo si se llega a él desde lo anterior y desde él a lo siguiente a VMAX m/s como mucho. Solo se unen en
-    un vuelo los trozos con un hueco que se puede volar (y de JOIN s como mucho); si no, van en vuelos separados (sin recta). */
-function cleanChain(flights, { VMAX = 40, GAP = 3, ANCHOR = 8, JOIN = 8 } = {}) {
-  const all = flights.flatMap(f => f.points);
-  if (all.length < 2) return null;
-  const kx = 111320 * Math.cos(all[0].lat * Math.PI / 180), ky = 110540;
-  const d = (a, b) => Math.hypot((b.lng - a.lng) * kx, (b.lat - a.lat) * ky);
-  const impossible = (a, b) => d(a, b) > 2 * 30 * Math.max(0.2, b.t - a.t) + 25;   // como hardJump (trackFromCands)
-  const reach = (a, b) => d(a, b) <= VMAX * Math.max(0.2, b.t - a.t) + 25;
-  const pcs = [[all[0]]];
-  for (let i = 1; i < all.length; i++) {
-    const a = all[i - 1], b = all[i];
-    if (b.t - a.t > GAP || impossible(a, b)) pcs.push([b]); else pcs[pcs.length - 1].push(b);
-  }
-  const first = p => p[0], last = p => p[p.length - 1], dur = p => last(p).t - first(p).t;
-  const keep = pcs.map(p => dur(p) >= ANCHOR);
-  if (!keep.some(Boolean)) return null;
-  const prevK = i => { let j = i - 1; while (j >= 0 && !keep[j]) j--; return j; };
-  const nextK = i => { let j = i + 1; while (j < pcs.length && !keep[j]) j++; return j; };
-  // trozos largos que no encajan con ninguno de sus vecinos largos, si estos sí encajan entre sí
-  for (let changed = true; changed;) {
-    changed = false;
-    for (let i = 0; i < pcs.length; i++) {
-      if (!keep[i]) continue;
-      const j = prevK(i), k = nextK(i);
-      if (j < 0 || k >= pcs.length) continue;
-      if (!reach(last(pcs[j]), first(pcs[i])) && !reach(last(pcs[i]), first(pcs[k])) && reach(last(pcs[j]), first(pcs[k]))) { keep[i] = false; changed = true; }
-    }
-  }
-  // trozos cortos: se llega a ellos desde lo anterior y de ellos a lo siguiente (lo largo que se queda)
-  const anchors = keep.slice();
-  for (let i = 0; i < pcs.length; i++) {
-    if (anchors[i]) continue;
-    let j = i - 1; while (j >= 0 && !anchors[j]) j--;
-    let k = i + 1; while (k < pcs.length && !anchors[k]) k++;
-    const okPrev = j < 0 || reach(last(pcs[j]), first(pcs[i])), okNext = k >= pcs.length || reach(last(pcs[i]), first(pcs[k]));
-    keep[i] = okPrev && okNext && (j >= 0 || k < pcs.length);
-  }
-  // vuelos: se unen los trozos con un hueco que se puede volar
-  const out = [];
-  let cur = null;
-  for (let i = 0; i < pcs.length; i++) {
-    if (!keep[i]) continue;
-    const p = pcs[i];
-    if (cur && first(p).t - last(cur).t <= JOIN && reach(last(cur), first(p))) cur.push(...p);
-    else { if (cur) out.push(cur); cur = p.slice(); }
-  }
-  if (cur) out.push(cur);
-  const fl = out.filter(P => P.length >= 25).map(P => ({ t0: P[0].t, t1: P[P.length - 1].t, home: { lat: P[0].lat, lng: P[0].lng }, points: P }));
-  return fl.length ? fl : null;
-}
 
 /** Mediana móvil (±r s) de la latitud y la longitud de cada vuelo: en el analógico de INAV quedan lecturas a 10–25 m de
     sus vecinas (una cifra del 4.º decimal mal leída) que dibujaban la ruta en zigzag. */

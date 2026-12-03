@@ -706,6 +706,7 @@ export const EN = {
   'El audio no es AAC; se exporta sin audio.': 'The audio is not AAC; exporting without audio.',
   'Este navegador no puede codificar AAC: se exporta el audio original sin limpiar.': 'This browser cannot encode AAC: the original audio is exported without cleaning.',
   'GPX': 'GPX',
+  'Arrastra para ajustar el GPS del OSD: la app lo adelanta sola lo que tarda en girar el minimapa respecto a la imagen': 'Drag to adjust the OSD GPS: the app moves it ahead on its own by how much later the minimap turns than the image',
   'Ruta leída del vídeo con FPV DVR Enhancer. La hora es aproximada: las gafas no graban una hora fiable.': "Track read from the video with FPV DVR Enhancer. The time is approximate: goggles don't record a reliable clock.",
   'Este navegador no puede convertir el sonido del AVI: se abre sin sonido.': "This browser can't convert the AVI's sound: it opens without sound.",
   'Ruta GPX': 'GPX track',

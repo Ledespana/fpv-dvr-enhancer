@@ -321,7 +321,7 @@ function decodeTrack(frames, row, TT, prof) {
     }
     cands.push({ t: f.t, list });
   }
-  const out = trackFromCands(cands);
+  const tr = trackFromCands(cands), out = tr && cleanChain(tr, { VMAX: 55 });   // sin uniones a velocidad imposible
   if (!out) return null;
   const topVotes = [...votes.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
   return { format: 'olc', prefix: pre, votes: topVotes, row: { x: row.x, y: row.y, pw: row.pw, ch: row.ch }, frames: frames.length, flights: out };
@@ -383,7 +383,71 @@ function trackFromCands(cands, opts = {}) {
   return out.length ? out : null;
 }
 
-export { createOsdReader, decodeOLC, trackFromCands, OSD_W, OSD_H, PERFILES };
+/** La ruta nunca une dos puntos a una velocidad imposible. Una lectura mal hecha varios fotogramas seguidos (una cifra del
+    INAV analógico, un carácter del Plus Code con ruido) deja trozos de ruta coherentes pero en otro sitio; la app los unía con
+    rectas (900 m en 0,2 s en un DVR de INAV; 266 m en 1,6 s y un velocímetro de 500 km/h con Plus Code en PICT0012). Se corta en los saltos imposibles y en los huecos de más de GAP s; los trozos
+    largos (ANCHOR s) mandan, salvo uno que no encaje con ninguno de sus dos vecinos cuando estos encajan entre sí; un trozo
+    corto se queda solo si se llega a él desde lo anterior y desde él a lo siguiente a VMAX m/s como mucho. Solo se unen en
+    un vuelo los trozos con un hueco que se puede volar (y de JOIN s como mucho); si no, van en vuelos separados (sin recta). */
+function cleanChain(flights, { VMAX = 40, GAP = 3, ANCHOR = 8, JOIN = 8, SHORT = 20 } = {}) {   // VMAX: aviones 40 m/s, cuadricópteros 55
+  const all = flights.flatMap(f => f.points);
+  if (all.length < 2) return null;
+  const kx = 111320 * Math.cos(all[0].lat * Math.PI / 180), ky = 110540;
+  const d = (a, b) => Math.hypot((b.lng - a.lng) * kx, (b.lat - a.lat) * ky);
+  const impossible = (a, b) => d(a, b) > 2 * 30 * Math.max(0.2, b.t - a.t) + 25;   // como hardJump (trackFromCands)
+  const reach = (a, b) => d(a, b) <= VMAX * Math.max(0.2, b.t - a.t) + 25;
+  const pcs = [[all[0]]];
+  for (let i = 1; i < all.length; i++) {
+    const a = all[i - 1], b = all[i];
+    if (b.t - a.t > GAP || impossible(a, b)) pcs.push([b]); else pcs[pcs.length - 1].push(b);
+  }
+  const first = p => p[0], last = p => p[p.length - 1], dur = p => last(p).t - first(p).t;
+  const keep = pcs.map(p => dur(p) >= ANCHOR);
+  if (!keep.some(Boolean)) return null;
+  const prevK = i => { let j = i - 1; while (j >= 0 && !keep[j]) j--; return j; };
+  const nextK = i => { let j = i + 1; while (j < pcs.length && !keep[j]) j++; return j; };
+  // trozos largos que no encajan con ninguno de sus vecinos largos, si estos sí encajan entre sí
+  for (let changed = true; changed;) {
+    changed = false;
+    for (let i = 0; i < pcs.length; i++) {
+      if (!keep[i]) continue;
+      const j = prevK(i), k = nextK(i);
+      if (j < 0 || k >= pcs.length) continue;
+      // nunca el más largo: con Plus Code, el «raro» era el grueso del vuelo de PICT0012 (407 s de 528, con un salto en cada
+      // unión) y se tiraba; el fallo estaba en las uniones. Una lectura mala dura segundos entre trozos más largos
+      const D = dur(pcs[i]), fromPrev = reach(last(pcs[j]), first(pcs[i])), toNext = reach(last(pcs[i]), first(pcs[k]));
+      // no encaja con ninguno de los dos y es más corto que ambos
+      const odd = !fromPrev && !toNext && reach(last(pcs[j]), first(pcs[k])) && D < Math.min(dur(pcs[j]), dur(pcs[k]));
+      // o, de menos de SHORT s, está pegado (GAP s) con un salto imposible a un vecino más largo: tras un hueco largo «se
+      // llega» a todo (686 m en 18 s, INAV), pero no en 0,6 s
+      const glued = D < SHORT && ((!fromPrev && first(pcs[i]).t - last(pcs[j]).t <= GAP && D < dur(pcs[j])) || (!toNext && first(pcs[k]).t - last(pcs[i]).t <= GAP && D < dur(pcs[k])));
+      if (odd || glued) { keep[i] = false; changed = true; }
+    }
+  }
+  // trozos cortos: se llega a ellos desde lo anterior y de ellos a lo siguiente (lo largo que se queda)
+  const anchors = keep.slice();
+  for (let i = 0; i < pcs.length; i++) {
+    if (anchors[i]) continue;
+    let j = i - 1; while (j >= 0 && !anchors[j]) j--;
+    let k = i + 1; while (k < pcs.length && !anchors[k]) k++;
+    const okPrev = j < 0 || reach(last(pcs[j]), first(pcs[i])), okNext = k >= pcs.length || reach(last(pcs[i]), first(pcs[k]));
+    keep[i] = okPrev && okNext && (j >= 0 || k < pcs.length);
+  }
+  // vuelos: se unen los trozos con un hueco que se puede volar
+  const out = [];
+  let cur = null;
+  for (let i = 0; i < pcs.length; i++) {
+    if (!keep[i]) continue;
+    const p = pcs[i];
+    if (cur && first(p).t - last(cur).t <= JOIN && reach(last(cur), first(p))) cur.push(...p);
+    else { if (cur) out.push(cur); cur = p.slice(); }
+  }
+  if (cur) out.push(cur);
+  const fl = out.filter(P => P.length >= 25).map(P => ({ t0: P[0].t, t1: P[P.length - 1].t, home: { lat: P[0].lat, lng: P[0].lng }, points: P }));
+  return fl.length ? fl : null;
+}
+
+export { createOsdReader, decodeOLC, trackFromCands, cleanChain, OSD_W, OSD_H, PERFILES };
 
 /** Solo para pruebas: lee la fila del Plus Code de un único fotograma (caracteres y puntuaciones por celda). */
 export function debugReadFrame(g, perfil = 'analog') {

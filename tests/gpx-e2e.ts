@@ -160,7 +160,7 @@ try {
   await evaluate(`document.querySelector('[data-tab="pilot"]').click()`);
   await evaluate(`document.querySelector('#gpxOff').click()`);
   const back = await waitFor(`!__app.state.tele.file && !__app.mapa.gpx && __app.mapa.status === '${osdStatus}' && __app.mapa.res === window.__osdRes`, 10);
-  check('5. Quitar: vuelve lo del OSD', back && await evaluate<boolean>(`document.querySelector('#tlGRow').classList.contains('hidden') && !document.querySelector('#gpxBtn').classList.contains('hidden') && /^(Posición GPS encontrada|No se ha encontrado)/.test(document.querySelector('#mapStatus').textContent)`),
+  check('5. Quitar: vuelve lo del OSD', back && await evaluate<boolean>(`(document.querySelector('#tlGRow').classList.contains('hidden') || /^GPS · OSD /.test(document.querySelector('#tlGLabel').textContent)) && !document.querySelector('#gpxBtn').classList.contains('hidden') && /^(Posición GPS encontrada|No se ha encontrado)/.test(document.querySelector('#mapStatus').textContent)`),
     await evaluate<string>(`document.querySelector('#mapStatus').textContent`));
   const errs = await evaluate<string>(`(window.__errs || []).join(' | ')`).catch(() => '');
   if (errs) console.log('errores en la página:', errs);

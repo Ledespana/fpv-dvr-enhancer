@@ -126,10 +126,13 @@ try {
   check('avance de los mejores momentos mientras se leen', !!seenProgress, seenProgress);
   const found = await waitFor(`window.__app && __app.mapa.status === 'found'`, 300);
   const st = await evaluate<string>(`__app.mapa.status + ' · ' + __app.mapa.frames + ' fotogramas leídos'`);
-  check('ruta encontrada en el OSD', found, `${st} · ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  check('ruta encontrada en el OSD', found, `${st} · ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   if (found) {
     const info = await evaluate<string>(`JSON.stringify({ size: [__app.state.vw, __app.state.vh], crop: __app.state.crop, votes: __app.mapa.res.votes, row: __app.mapa.res.row, prefix: __app.mapa.res.prefix, format: __app.mapa.res.format, flights: __app.mapa.flights.map(f => [f.t0.toFixed(1), f.t1.toFixed(1)]), z: __app.mapa.z })`);
     console.log('  ', info);
+    // retraso del rumbo del OSD: medido al leer la ruta y aplicado; la barra GPS de la línea de tiempo lo muestra
+    const lag = await evaluate<any>(`({ lag: __app.mapa.osdLag, bar: !document.querySelector('#tlGRow').classList.contains('hidden'), label: document.querySelector('#tlGLabel').textContent })`);
+    check('ruta del OSD adelantada lo que se retrasa su rumbo (0–3 s) y barra GPS visible', lag.lag >= 0 && lag.lag <= 3 && lag.bar && /^GPS · OSD [+−]\d/.test(lag.label), JSON.stringify(lag));
     if (Deno.env.get('OFFLINE')) check('sin conexión: sin fondo, sigue funcionando', await waitFor(`__app.mapa.offline === true`, 60));
     else check('relieve generado', await waitFor(`__app.mapa.tiles`, 60));
     await evaluate(`(async () => { const v = __app.video; v.currentTime = ${SEC}; await new Promise(r => v.addEventListener('seeked', r, { once: true })); })()`);

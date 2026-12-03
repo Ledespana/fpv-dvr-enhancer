@@ -26,6 +26,8 @@ let job = 0;
 let camCurve = null;   // { file, m } movimiento del vídeo de la cámara, una muestra cada 0,2 s
 let gpxCurves = null;  // { file, c } giro y movimiento del vídeo para colocar un GPX (gpx.js), una vez por archivo
 const isGpx = () => state.tele && state.tele.kind === 'gpx';
+/** Ruta leída del OSD de este mismo vídeo (ni modo cámara ni GPX): la barra GPS ajusta el retraso de su rumbo (mapa.osdLag). */
+const isOsd = () => !(state.tele && state.tele.file) && mapa.status === 'found' && !mapa.gpx;
 
 /** Recorre los fotogramas de un vídeo (VideoDecoder) y llama a onFrame(frame, t) unas 5 veces por segundo (el frame
     se cierra después). Devuelve false si se canceló o falló. */
@@ -128,7 +130,7 @@ function syncUI() {
   $('#camBtn').disabled = !gps;
   $('#camOn').classList.toggle('hidden', !has);
   $('#camSub').textContent = has ? state.file.name : gps ? 'O4 Pro, GoPro…: mejor imagen, con el GPS de tus gafas' : 'Esperando al GPS del DVR…';
-  $('#tlGRow').classList.toggle('hidden', !(has || (gpx && T.status === 'ready')));
+  $('#tlGRow').classList.toggle('hidden', !(has || (gpx && T.status === 'ready') || isOsd()));
   $('#tlMainName').textContent = has ? 'Cámara' : 'Gafas';
   // el audio del vídeo principal es el de la cámara, no el de las gafas
   const ao = $('#audioSrc option[value="a"]');
@@ -146,12 +148,13 @@ function syncUI() {
 }
 /** Barra del DVR en la línea de tiempo: su duración, colocada en el tiempo de la cámara según el desfase. */
 function updateTrack() {
-  const T = state.tele, d = state.duration;
-  if (!T.file || !d) return;
-  const x0 = -(T.off || 0), w = mapa.srcDur || d, clip = $('#tlGClip');
+  const T = state.tele, d = state.duration, osd = isOsd();
+  if ((!T.file && !osd) || !d) return;
+  const off = osd ? mapa.osdLag || 0 : T.off || 0, x0 = -off, w = osd ? d : mapa.srcDur || d, clip = $('#tlGClip');
   clip.style.left = (x0 / d * 100) + '%'; clip.style.width = (w / d * 100) + '%';
-  $('#tlGLabel').textContent = isGpx() ? `GPS · ${T.name} ${fmtOff(T.off || 0)}` : 'GPS · gafas ' + fmtOff(T.off || 0);
-  clip.title = isGpx() ? 'Arrastra para colocar la ruta GPX en el tiempo del vídeo' : 'Arrastra para sincronizar el GPS de las gafas con el vídeo de la cámara';
+  $('#tlGLabel').textContent = osd ? 'GPS · OSD ' + fmtOff(off) : isGpx() ? `GPS · ${T.name} ${fmtOff(off)}` : 'GPS · gafas ' + fmtOff(off);
+  clip.title = osd ? 'Arrastra para ajustar el GPS del OSD: la app lo adelanta sola lo que tarda en girar el minimapa respecto a la imagen'
+    : isGpx() ? 'Arrastra para colocar la ruta GPX en el tiempo del vídeo' : 'Arrastra para sincronizar el GPS de las gafas con el vídeo de la cámara';
   const trackW = $('#tlG').getBoundingClientRect().width || 1;
   $('#tlGLabel').style.paddingLeft = (Math.max(0, (-x0 / d) * trackW) + 6) + 'px';
   $('#tlGHead').style.left = (video.currentTime / d * 100) + '%';
@@ -261,13 +264,15 @@ $('#camInput').addEventListener('change', e => { const f = e.target.files[0]; e.
   const clip = $('#tlGClip'), track = $('#tlG');
   let drag = null;
   clip.addEventListener('pointerdown', e => {
-    drag = { x: e.clientX, o: state.tele.off || 0 };
+    drag = { x: e.clientX, o: isOsd() ? mapa.osdLag || 0 : state.tele.off || 0, osd: isOsd() };
     clip.setPointerCapture(e.pointerId); clip.classList.add('dragging'); e.preventDefault();
   });
   clip.addEventListener('pointermove', e => {
     if (!drag) return;
     const dt = (e.clientX - drag.x) / track.getBoundingClientRect().width * state.duration;
-    state.tele.off = Math.round((drag.o - dt) * 100) / 100; state.tele.conf = 1;
+    const v = Math.round((drag.o - dt) * 100) / 100;
+    if (drag.osd) mapa.osdLag = Math.max(-10, Math.min(10, v));   // ruta del OSD: el retraso de su rumbo
+    else { state.tele.off = v; state.tele.conf = 1; }
     updateTrack(); requestRender();
   });
   const end = () => { if (!drag) return; drag = null; clip.classList.remove('dragging'); computeMoments(); syncUI(); };

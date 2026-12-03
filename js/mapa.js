@@ -14,7 +14,8 @@ import { requestRender } from './reproduccion.js';
 import { bucket, track } from './analitica.js';
 import { bestMoments } from './momentos.js';
 import { drawHud, drawOnMini } from './poi.js';   // EXPERIMENTO: puntos de interés
-import { $, $$, bindPair, busy, toast } from './ui-util.js';
+import { GPX_TH, GPX_TW, turnLag, videoMeter } from './gpx.js';
+import { $, $$, bindPair, busy, DEV, toast } from './ui-util.js';
 
 const SAMPLE_FPS = 5;
 // Beta: activo para todos; ?mapa=0 lo apaga (no se lee el OSD ni se descarga nada)
@@ -40,6 +41,7 @@ function osdScanStart(fps, crop = null) {
   mapa.status = 'scan'; mapa.res = null; mapa.flights = []; mapa.tiles = null; mapa.tiles3d = null; mapa.frames = 0;
   mapa.motion = []; mPrev = null; setMoments([]); mapa.scanning = true; mapa.srcDur = null;   // hasta tener los mejores momentos
   mapa.gpx = null; mapa.osdRes = null;   // otro vídeo: sin ruta GPX (telemetria.js)
+  mapa.turnMeter = videoMeter(); mapa.osdLag = 0;   // giro de la imagen: para medir el retraso del rumbo del OSD
   if (state.b.virtual) setVirtualB(false);
   if (worker) { worker.terminate(); worker = null; }
   if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') { mapa.status = 'na'; syncMapUI(); return null; }
@@ -88,6 +90,7 @@ function osdScanStart(fps, crop = null) {
   const send = (r, t) => {
     if (my !== job) return;
     motionSample(r, t);
+    turnSample(r, t);   // antes de mandar el fotograma (el envío se lleva el búfer)
     if (!worker || worker.noGps) return;   // sin GPS (el worker avisó «none»): ya no se lee el OSD, solo el movimiento
     // aún sin posición pasados los primeros segundos y sin pista (o con la cola del lector llena): uno por segundo
     const slow = !worker.hint || (mapa.frames - (worker.done || 0)) * r.g.byteLength > HINT_QUEUE_MB * 1e6;
@@ -134,6 +137,12 @@ function onWorker(m, my) {
   if (m.type !== 'done') return;
   worker.terminate(); worker = null;
   mapa.osdRes = m.res || null;
+  // el rumbo del OSD va por detrás de la imagen (1–2,5 s en cuadricópteros): se mide aquí y la ruta se adelanta eso
+  if (m.res && mapa.turnMeter) {
+    const tl = turnLag(m.res, mapa.turnMeter.curves(), state.duration);
+    mapa.osdLag = tl ? Math.round(Math.min(3, Math.max(0, tl.lag)) * 100) / 100 : 0;
+    if (DEV) console.log('[mapa] retraso del rumbo del OSD', tl ? `${tl.lag.toFixed(2)} s (r ${tl.r.toFixed(2)})` : 'sin medir', '→ se adelanta', mapa.osdLag, 's');
+  }
   if (mapa.gpx) { computeMoments(); return; }
   if (!m.res) { mapa.status = 'none'; syncMapUI(); track('map_none'); computeMoments(); return; }
   mapa.res = m.res;
@@ -163,6 +172,22 @@ function motionSample(r, t) {
   if (mPrev) { let s = 0; for (let i = 0; i < th.length; i++) s += Math.abs(th[i] - mPrev[i]); mapa.motion.push({ t, m: s / th.length }); }
   mPrev = th;
 }
+/** Giro de la imagen (gpx.js: videoMeter) con el mismo fotograma: miniatura GPX_TW×GPX_TH de la zona útil, media de un
+    píxel de cada 2×2 de cada celda (barato: ~1/4 de los píxeles). */
+function turnSample(r, t) {
+  if (!mapa.turnMeter) return;
+  const { g, w, crop: c } = r, th = new Uint8Array(GPX_TW * GPX_TH), bw = c.w / GPX_TW, bh = c.h / GPX_TH;
+  for (let y = 0; y < GPX_TH; y++) {
+    const y0 = Math.floor(c.y + y * bh), y1 = Math.max(y0 + 1, Math.floor(c.y + (y + 1) * bh));
+    for (let x = 0; x < GPX_TW; x++) {
+      const x0 = Math.floor(c.x + x * bw), x1 = Math.max(x0 + 1, Math.floor(c.x + (x + 1) * bw));
+      let s = 0, n = 0;
+      for (let yy = y0; yy < y1; yy += 2) for (let xx = x0; xx < x1; xx += 2) { s += g[yy * w + xx]; n++; }
+      th[y * GPX_TW + x] = s / n;
+    }
+  }
+  mapa.turnMeter.push(th, t);
+}
 /** Mientras se buscan los mejores momentos: qué parte del vídeo se ha mirado (0..1); si no, null. */
 function momentsProgress() {
   if (!mapa.scanning || !state.duration) return null;
@@ -176,10 +201,12 @@ function computeMoments() {
     let motion = mapa.motion.slice().sort((a, b) => a.t - b.t);
     // en modo cámara la ruta y el movimiento van en el tiempo del DVR: se buscan ahí y se pasan al de la cámara
     const tele = !!(state.tele && state.tele.file), off = teleOff(), dur = tele ? (mapa.srcDur || state.duration) : state.duration;
-    // con una ruta GPX, el movimiento es de este vídeo: se pasa al tiempo del GPS
-    if (mapa.gpx) motion = motion.map(p => ({ t: p.t + off, m: p.m }));
+    // el movimiento va en el tiempo del vídeo (del DVR en el modo cámara) y la ruta en el suyo: con una ruta GPX, su
+    // desfase; con la del OSD, el retraso de su rumbo
+    const mShift = mapa.gpx ? off : mapa.osdLag || 0;
+    if (mShift) motion = motion.map(p => ({ t: p.t + mShift, m: p.m }));
     let ms = bestMoments({ duration: dur, motion, flights: mapa.flights, dt: DT, elev: mapa.elev || null });
-    if (tele) ms = ms.map(m => ({ ...m, t: m.t - off, a: m.a - off, b: m.b - off })).filter(m => m.t >= 0 && m.t <= state.duration);
+    if (off) ms = ms.map(m => ({ ...m, t: m.t - off, a: m.a - off, b: m.b - off })).filter(m => m.t >= 0 && m.t <= state.duration);
     setMoments(ms);
   } catch (e) { console.warn('[momentos]', e); }
 }
@@ -283,7 +310,7 @@ function setGpxTrack(res) {
 function routeGpx(start, name, desc) {
   const res = mapa.res;
   if (!res || !res.flights || !res.flights.length) return null;
-  const off = teleOff(), t0 = start.getTime(), AL = res.alt && res.alt.length >= 2 ? res.alt : null;
+  const off = teleOffRaw(), t0 = start.getTime(), AL = res.alt && res.alt.length >= 2 ? res.alt : null;
   const altAt = t => {   // ALT interpolada (huecos de hasta 12 s, como altSamples); null fuera
     let lo = 0, hi = AL.length - 1;
     if (t < AL[0].t - 2 || t > AL[hi].t + 2) return null;
@@ -312,7 +339,14 @@ function routeGpx(start, name, desc) {
 /** Vuelo del instante t; fuera de todos, el más cercano (antes del despegue se ve el dron en casa,
     después se queda en la última posición). */
 /** Desfase de la telemetría (modo cámara): el GPS va en el tiempo del DVR y el vídeo es el de la cámara. */
-const teleOff = () => (state.tele && state.tele.file ? state.tele.off || 0 : 0);
+/** Tiempo de la ruta = tiempo del vídeo + teleOff(). Ruta GPX: su desfase. Ruta del OSD: el retraso medido de su
+    rumbo (osdLag) y, en el modo cámara, además el desfase entre el DVR y el vídeo de la cámara. */
+const teleOff = () => {
+  if (state.tele && state.tele.kind === 'gpx') return state.tele.off || 0;
+  return (state.tele && state.tele.file ? state.tele.off || 0 : 0) + (mapa.gpx ? 0 : mapa.osdLag || 0);
+};
+/** El de teleOff sin el retraso del rumbo (para el GPX exportado: la hora de cada posición tal y como la dio el OSD). */
+const teleOffRaw = () => teleOff() - (mapa.gpx || (state.tele && state.tele.kind === 'gpx') ? 0 : mapa.osdLag || 0);
 function flightAt(t) {
   t += teleOff();
   let best = null, bd = Infinity;
