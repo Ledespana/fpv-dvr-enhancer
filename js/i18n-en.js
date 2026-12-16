@@ -672,6 +672,14 @@ export const EN = {
   'Cancelar': 'Cancel',
   'Cerrar': 'Close',
   'Vídeo listo': 'Video ready',
+  'Vídeos listos': 'Videos ready',
+  'Guardar vídeos': 'Save videos',
+  'Descargar ZIP': 'Download ZIP',
+  'Preparando el ZIP…': 'Preparing the ZIP…',
+  'Varios tramos': 'Several sections',
+  'Un vídeo por tramo': 'One video per section',
+  'Cada tramo (o momento) sale en su propio archivo en vez de unidos en uno. Se descargan todos juntos en un ZIP.': 'Each section (or moment) comes out as its own file instead of joined into one. They all download together in a ZIP.',
+  'Archivos': 'Files',
   'Guardar vídeo': 'Save video',
   'Descargar archivo': 'Download file',
   'Toca «Guardar vídeo» y elige «Guardar vídeo» (o tu galería) para tenerlo en Fotos, o compártelo directamente en Instagram, TikTok…': 'Tap “Save video” and choose “Save Video” (or your gallery) to keep it in Photos, or share it straight to Instagram, TikTok…',
@@ -785,6 +793,11 @@ export const EN = {
 
 /* Textos con valores variables: [patrón en español, función que devuelve el inglés] */
 export const EN_PATTERNS = [
+  [/^Clip (\d+)\/(\d+) · (.+)$/, m => `Clip ${m[1]}/${m[2]} · ${EN[m[3]] ?? m[3]}`],
+  [/^(\d+) vídeos en un ZIP$/, m => `${m[1]} videos in a ZIP`],
+  [/^(\d+) vídeos en un ZIP → (.+)$/, m => `${m[1]} videos in a ZIP → ${m[2]}`],
+  [/^(\d+) vídeos en un solo archivo\.$/, m => `${m[1]} videos in a single file.`],
+  [/^Toca «Guardar vídeos» para tener los (\d+) clips en Fotos o compartirlos\. «Descargar ZIP» los baja juntos en un archivo\.$/, m => `Tap “Save videos” to keep the ${m[1]} clips in Photos or share them. “Download ZIP” gets them together in one file.`],
   [/^Buscando el GPS en el OSD… (\d+) %$/, m => `Looking for GPS in the OSD… ${m[1]} %`],
   [/^▲ Momentos… (\d+) %$/, m => `▲ Moments… ${m[1]} %`],
   [/^Del vídeo anterior se mantienen: (.+)\. Lo demás \(tramos, zoom, cámara del piloto, lente y ajustes finos\) empieza de cero\.$/, m => `Kept from the previous video: ${m[1].replace(/filtro ND/g, 'ND filter').replace(/reducir grano/g, 'reduce grain').replace(/halación/g, 'halation').replace(/formato/g, 'format').replace(/(\d+) textos o pegatinas/, '$1 texts or stickers').replace(/1 texto o pegatina/, '1 text or sticker').replace(/(\d),(\d)/g, '$1.$2')}. Everything else (sections, zoom, pilot camera, lens and fine-tuning) starts fresh.`],

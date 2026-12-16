@@ -176,6 +176,27 @@ try {
   const sepDb = 10 * Math.log10(eL / Math.max(1, eD));
   check('canal: el izquierdo en los dos lados', sepDb > 30, `diferencia L−R ${(-sepDb).toFixed(1)} dB respecto a L`);
   check('canal: sincronía A/V', m3.flash >= 0 && m3.onset >= 0 && Math.abs(m3.tAudio - m3.tVideo) < 1 / FPS, `audio − vídeo = ${((m3.tAudio - m3.tVideo) * 1000).toFixed(1)} ms`);
+
+  /* ---------- Prueba 6: un vídeo por tramo, en un ZIP ---------- */
+  await evaluate(`(() => { const s = __app.state; s.segs = ${JSON.stringify(SEGS.map(([a, b]) => ({ a, b })))}; s.seg = 0; s.tIn = s.segs[0].a; s.tOut = s.segs[0].b; const k = document.querySelector('#splitSegs'); k.checked = true; k.dispatchEvent(new Event('change')); window.__noDownload = true; window.__lastExport = null; document.querySelector('#btnExport').click(); })()`);
+  const zipped = await waitFor(`window.__lastExport && !window.__lastExport.name.endsWith('.mp4')`, 120);
+  check('por tramo: ZIP sin errores', zipped && exceptions.length === 0, exceptions.join(' | '));
+  if (!zipped) throw new Error('no exportó el ZIP');
+  const info = await evaluate<{ name: string, segs: number, b64: string }>(`(async () => { const b = new Uint8Array(await window.__lastExport.blob.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return { name: window.__lastExport.name, segs: __app.state.segs.length, b64: btoa(s) }; })()`);
+  await evaluate(`(() => { const k = document.querySelector('#splitSegs'); k.checked = false; k.dispatchEvent(new Event('change')); })()`);
+  check('por tramo: nombre del ZIP', /-clips\.zip$/.test(info.name), info.name);
+  check('por tramo: los tramos siguen igual', info.segs === SEGS.length, `${info.segs} tramos`);
+  const zdir = TMP + 'zip/';
+  await Deno.mkdir(zdir, { recursive: true });
+  await Deno.writeFile(TMP + 'tramos.zip', Uint8Array.from(atob(info.b64), c => c.charCodeAt(0)));
+  await run('unzip', ['-o', '-q', TMP + 'tramos.zip', '-d', zdir]);
+  const names = [...Deno.readDirSync(zdir)].map(e => e.name).sort();
+  check('por tramo: un MP4 por tramo', names.length === SEGS.length && names.every(n => n.endsWith('.mp4')), names.join(', '));
+  for (const [i, n] of names.entries()) {
+    const p = JSON.parse(new TextDecoder().decode(await run('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=codec_type,nb_read_frames', '-of', 'json', zdir + n], 'piped')));
+    const v = p.streams.find((s: any) => s.codec_type === 'video'), want = FPS * (SEGS[i][1] - SEGS[i][0]);
+    check(`por tramo: ${n}`, Math.abs(+v?.nb_read_frames - want) <= 1 && p.streams.some((s: any) => s.codec_type === 'audio'), `${v?.nb_read_frames} fotogramas (esperados ${want})`);
+  }
 } catch (e) {
   check('ejecución', false, String(e));
 } finally {

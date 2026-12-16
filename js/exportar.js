@@ -13,6 +13,7 @@ import { $, $$, DEV, fmtTime, toast } from './ui-util.js';
 import { logoCanvas, logoGeom } from './ui.js';
 import { OUT_SUFFIX } from './i18n.js';
 import { BlobSink, aacAsc, aacEncodes, fixAacMeta } from './salida.js';
+import { zipBlobs } from './zip.js';
 import { avcOutput, checkEncoder, encoderError, pickH264, reasonOf } from './h264.js';
 import { RAMP, segSpeedMap } from './velocidad.js';
 import { renderTextCanvas } from './texto.js';
@@ -56,14 +57,25 @@ function updateSummary() {
     ['Audio', $('#audioSrc').value === 'none' ? 'sin audio' : ($('#audioSrc').value === 'b' ? 'piloto' : 'gafas') + (audioIsNeutral() ? ' · original' : ' · limpio, AAC 192k')],
     ['Archivo', (state.file?.name || '').replace(/\.[^.]+$/, '') + OUT_SUFFIX + '.mp4'],
   ];
+  // Varios tramos: un archivo por tramo, todos en un ZIP
+  const nSegs = segments().length, split = nSegs > 1 && splitOn();
+  $('#splitSec').classList.toggle('hidden', nSegs < 2);
+  if (split) {
+    const i = rows.findIndex(r => r[0] === 'Archivo'), row = ['Archivos', `${nSegs} vídeos en un ZIP`];
+    if (i >= 0) rows[i] = row; else rows.push(row);
+  }
   $('#exportSummary').innerHTML = rows.map(([k]) => `<dt>${k}</dt><dd></dd>`).join('');
   $$('#exportSummary dd').forEach((dd, i) => { dd.textContent = rows[i][1]; dd.title = rows[i][1]; });
 }
 
 let exportJob = null;
+/* Un archivo por tramo: se exporta cada tramo por separado (como si fuera el único) y se juntan en un ZIP.
+   collector: { i, n, files } mientras dura; finishDownload guarda ahí cada vídeo en vez de descargarlo. */
+const splitOn = () => store.get('splitSegs', false);
+let collector = null;
 function openModal(title, text, opts = {}) {
   $('#modal').classList.remove('hidden');
-  $('#mTitle').textContent = title; $('#mText').textContent = text;
+  $('#mTitle').textContent = collector && opts.progress ? `Clip ${collector.i}/${collector.n} · ${title}` : title; $('#mText').textContent = text;
   $('#mProgress').classList.toggle('hidden', !opts.progress);
   const box = opts.cmd || opts.details;
   $('#mCmd').classList.toggle('hidden', !box); $('#mCopy').classList.toggle('hidden', !box);
@@ -71,6 +83,8 @@ function openModal(title, text, opts = {}) {
   $('#mCopy').textContent = opts.details ? 'Copiar detalles' : 'Copiar comando';
   $('#mCancel').textContent = opts.closeLabel || 'Cancelar';
   $('#mSave').classList.toggle('hidden', !opts.save); $('#mDl').classList.toggle('hidden', !opts.save);
+  $('#mSave').textContent = opts.many ? 'Guardar vídeos' : 'Guardar vídeo';
+  $('#mDl').textContent = opts.many ? 'Descargar ZIP' : 'Descargar archivo';
   // aviso en móvil mientras se exporta: con la pantalla apagada el navegador congela la pestaña
   $('#mNote').classList.toggle('hidden', !(exportJob && MOBILE && opts.progress));
   setProgress(0, '', '');
@@ -118,11 +132,12 @@ function downloadBlob(blob, name) {
    Compartir exige un toque reciente del usuario, y tras exportar ya ha caducado: por eso se muestra un botón. */
 let pendingSave = null;
 function finishDownload(blob, name) {
+  if (collector) { lastOutBytes = blob.size; collector.files.push({ blob, name }); return; }
   let file = null;
   try { file = new File([blob], name, { type: blob.type || 'video/mp4' }); } catch (_) { /* sin File */ }
   if (MOBILE && file && navigator.canShare && navigator.canShare({ files: [file] })) {
     lastOutBytes = blob.size;
-    pendingSave = { blob, name, file };
+    pendingSave = { blob, name, files: [file] };
     if (DEV && window.__noDownload) window.__lastExport = { blob, name };   // gancho de pruebas (solo localhost)
     openModal('Vídeo listo', 'Toca «Guardar vídeo» y elige «Guardar vídeo» (o tu galería) para tenerlo en Fotos, o compártelo directamente en Instagram, TikTok…', { closeLabel: 'Cerrar', save: true });
     return;
@@ -133,7 +148,7 @@ function finishDownload(blob, name) {
 $('#mSave').addEventListener('click', async () => {
   if (!pendingSave) return;
   try {
-    await navigator.share({ files: [pendingSave.file] });
+    await navigator.share({ files: pendingSave.files });
     track('export_save', { via: 'share' });
     pendingSave = null; closeModal();
   } catch (e) {
@@ -151,7 +166,30 @@ $('#mDl').addEventListener('click', () => {
 });
 $('#mCancel').addEventListener('click', () => { if (!exportJob) pendingSave = null; });
 
-function outName(ext = 'mp4') { return (state.file?.name || 'video').replace(/\.[^.]+$/, '') + OUT_SUFFIX + '.' + ext; }
+function outName(ext = 'mp4') {
+  const n = collector ? '-' + String(collector.i).padStart(Math.max(2, String(collector.n).length), '0') : '';   // -01, -02…
+  return (state.file?.name || 'video').replace(/\.[^.]+$/, '') + OUT_SUFFIX + n + '.' + ext;
+}
+
+/** Todos los clips exportados: un ZIP (una sola descarga). En el móvil, además, la hoja de compartir con
+    todos los vídeos a la vez (para «Guardar en Fotos»: un ZIP no llega a la galería). */
+async function finishMany(files) {
+  openModal('Preparando el ZIP…', `${files.length} vídeos en un solo archivo.`, { progress: true });
+  const zip = await zipBlobs(files, { onProgress: p => setProgress(p, '', '') });
+  const name = outName('zip').replace(/\.zip$/, '-clips.zip');
+  if (DEV) window.__lastExportFiles = files;
+  let shareFiles = null;
+  try { shareFiles = files.map(f => new File([f.blob], f.name, { type: f.blob.type || 'video/mp4' })); } catch (_) { /* sin File */ }
+  if (MOBILE && shareFiles && navigator.canShare && navigator.canShare({ files: shareFiles })) {
+    lastOutBytes = zip.size;
+    pendingSave = { blob: zip, name, files: shareFiles };
+    if (DEV && window.__noDownload) window.__lastExport = { blob: zip, name };
+    openModal('Vídeos listos', `Toca «Guardar vídeos» para tener los ${files.length} clips en Fotos o compartirlos. «Descargar ZIP» los baja juntos en un archivo.`, { closeLabel: 'Cerrar', save: true, many: true });
+    return;
+  }
+  downloadBlob(zip, name);
+  closeModal();
+}
 
 /** Datos para depurar un error (se muestran y se pueden copiar). */
 function errorDetails(e, job) {
@@ -169,44 +207,72 @@ function errorDetails(e, job) {
     `Pila: ${(e && e.stack || '').split('\n').slice(0, 4).join(' | ')}`,
   ].join('\n');
 }
+/** Exporta los tramos actuales (todos unidos) por la mejor vía posible. Devuelve la vía, o null si no hay ninguna. */
+async function runExport(job, nSegs) {
+  const canWebCodecs = 'VideoEncoder' in window && 'VideoDecoder' in window && typeof OffscreenCanvas !== 'undefined';
+  lastOutBytes = 0;
+  if (canWebCodecs) {
+    if (!state.info) {
+      openModal('Preparando…', 'Leyendo el índice del MP4.', { progress: true });
+      await probeContainer(state.file);
+    }
+    if (state.info && canCopy()) {
+      try { await exportCopy(job); }
+      catch (e) { if (e.message === 'cancelado' || job.cancel) { job.cancel = true; closeModal(); toast('Exportación cancelada.', 'warn'); } else throw e; }
+      return 'copy';
+    }
+    if (state.info && state.decoderOk) { await exportWebCodecs(job); return 'webcodecs'; }
+  }
+  if (typeof MediaRecorder !== 'undefined' && HTMLCanvasElement.prototype.captureStream) {
+    if (!collector || collector.i === 1) {
+      if (hasSpeed()) toast('Este navegador exporta en tiempo real y así no puede hacer cámara lenta: el vídeo sale a velocidad normal. Usa Chrome o Edge.', 'warn', 'Velocidad', 10000);
+      if (nSegs > 1) toast(`Este vídeo se exporta grabándolo en tiempo real, y así solo se puede exportar un tramo: se exporta el ${state.seg + 1}.`, 'warn', 'Varios tramos', 10000);
+    }
+    await exportRealtime(job);
+    return 'realtime';
+  }
+  return null;
+}
+
 async function startExport() {
   if (!state.vw || exportJob) return;
   pause();
   const job = exportJob = { cancel: false };
   // analítica: cuántas exportaciones empiezan, terminan o fallan (y en qué paso), sobre todo en móvil
-  const tStart = performance.now(), len = segTotal(), nSegs = segments().length;
-  const ev = () => ({ quality: state.bitrate + 'Mbps', clip_s: bucket(len, [30, 60, 180, 600]), mins: +((performance.now() - tStart) / 60000).toFixed(1), segs: nSegs, minimap: !!mapGeom(...outputSize()), view3d: bVirtual() });
+  const tStart = performance.now(), len = segTotal(), all = segments(), nSegs = all.length;
+  const split = nSegs > 1 && splitOn();
+  const ev = () => ({ quality: state.bitrate + 'Mbps', clip_s: bucket(len, [30, 60, 180, 600]), mins: +((performance.now() - tStart) / 60000).toFixed(1), segs: nSegs, split, minimap: !!mapGeom(...outputSize()), view3d: bVirtual() });
   track('export_start', ev());
   keepAwake(true);
+  // un archivo por tramo: cada tramo se exporta como si fuera el único, y al final se restauran los tramos
+  const saved = split ? { segs: state.segs.map(s => ({ ...s })), seg: state.seg, tIn: state.tIn, tOut: state.tOut, tRate: state.tRate } : null;
   try {
-    const canWebCodecs = 'VideoEncoder' in window && 'VideoDecoder' in window && typeof OffscreenCanvas !== 'undefined';
-    if (canWebCodecs) {
-      if (!state.info) {
-        openModal('Preparando…', 'Leyendo el índice del MP4.', { progress: true });
-        await probeContainer(state.file);
+    let path = null, bytes = 0;
+    if (!split) {
+      path = await runExport(job, nSegs);
+      bytes = lastOutBytes;
+    } else {
+      collector = { i: 0, n: nSegs, files: [] };
+      for (const g of all) {
+        collector.i++;
+        state.segs = [{ a: g.a, b: g.b, r: g.r || 1 }]; state.seg = 0; state.tIn = g.a; state.tOut = g.b; state.tRate = g.r || 1;
+        path = await runExport(job, 1);
+        if (!path || job.cancel || !lastOutBytes) break;
+        bytes += lastOutBytes;
       }
-      if (state.info && canCopy()) {
-        lastOutBytes = 0;
-        try { await exportCopy(job); }
-        catch (e) { if (e.message === 'cancelado' || job.cancel) { closeModal(); toast('Exportación cancelada.', 'warn'); } else throw e; }
-        if (job.cancel || !lastOutBytes) { track('export_cancel', ev()); return; }
-        track('export_done', { ...ev(), path: 'copy', real_mbps: 0 });
-        return;
-      }
-      if (state.info && state.decoderOk) {
-        lastOutBytes = 0;
-        await exportWebCodecs(job);
-        if (job.cancel || !lastOutBytes) { track('export_cancel', ev()); return; }
-        track('export_done', { ...ev(), path: 'webcodecs', real_mbps: learnRealRate(lastOutBytes, len) });
-        return;
-      }
+      const files = collector.files;
+      collector = null;
+      if (path && !job.cancel && files.length === nSegs) await finishMany(files);
+      else bytes = 0;
     }
-    if (typeof MediaRecorder !== 'undefined' && HTMLCanvasElement.prototype.captureStream) {
-      if (hasSpeed()) toast('Este navegador exporta en tiempo real y así no puede hacer cámara lenta: el vídeo sale a velocidad normal. Usa Chrome o Edge.', 'warn', 'Velocidad', 10000);
-      if (nSegs > 1) toast(`Este vídeo se exporta grabándolo en tiempo real, y así solo se puede exportar un tramo: se exporta el ${state.seg + 1}.`, 'warn', 'Varios tramos', 10000);
-      await exportRealtime(job); track(job.cancel ? 'export_cancel' : 'export_done', { ...ev(), path: 'realtime' }); return; }
-    track('export_unsupported');
-    openModal('No es posible exportar en este navegador', 'Faltan WebCodecs y MediaRecorder. Usa Chrome o Edge actualizados, o convierte con ffmpeg:', { cmd: ffmpegCmd(), closeLabel: 'Cerrar' });
+    if (!path) {
+      track('export_unsupported');
+      openModal('No es posible exportar en este navegador', 'Faltan WebCodecs y MediaRecorder. Usa Chrome o Edge actualizados, o convierte con ffmpeg:', { cmd: ffmpegCmd(), closeLabel: 'Cerrar' });
+      return;
+    }
+    if (job.cancel || !bytes) { track('export_cancel', ev()); return; }
+    track('export_done', { ...ev(), path, real_mbps: path === 'webcodecs' ? learnRealRate(bytes, len) : 0 });
+    if (split) toast(`${nSegs} vídeos en un ZIP → ${outName('zip').replace(/\.zip$/, '-clips.zip')}`, 'info', 'Exportación completada', 9000);
   } catch (e) {
     console.error(e);
     track(job.cancel ? 'export_cancel' : 'export_fail', { ...ev(), stage: job.stage || '-', hidden: !!job.wentHidden, error: String(e && e.message || e).slice(0, 120) });
@@ -220,6 +286,8 @@ async function startExport() {
       openModal('Error al exportar', videoIssue ? 'El navegador no pudo decodificar el vídeo. Copia los detalles si quieres reportarlo, o conviértelo a H.264 con ffmpeg:' : 'Copia los detalles y envíalos para poder arreglarlo:', { cmd: videoIssue ? ffmpegCmd() : '', details: errorDetails(e, job), closeLabel: 'Cerrar' });
     }
   } finally {
+    collector = null;
+    if (saved) Object.assign(state, saved);
     exportJob = null;
     keepAwake(false);
     reprocessCurrent();
@@ -542,7 +610,7 @@ async function exportCopy(job) {
   if (A && !audioIsNeutral() && 'AudioEncoder' in window) {
     const c = { codec: 'mp4a.40.2', sampleRate: A.sampleRate, numberOfChannels: Math.min(2, A.channels), bitrate: 192000 };
     const ok = await aacEncodes(c);
-    if (!ok) toast('Este navegador no puede codificar AAC: se exporta el audio original sin limpiar.', 'warn', 'Audio', 9000);
+    if (!ok && (!collector || collector.i === 1)) toast('Este navegador no puede codificar AAC: se exporta el audio original sin limpiar.', 'warn', 'Audio', 9000);
     else {
       openModal('Preparando audio…', 'Decodificando y limpiando el sonido.', { progress: true });
       job.stage = 'audio (decodificar y limpiar)';
@@ -622,7 +690,7 @@ async function exportCopy(job) {
   const secs = (performance.now() - t0) / 1000;
   console.log('[export]', JSON.stringify({ copy: true, frames: done, secs: +secs.toFixed(2), w: V.width, h: V.height }));
   const lead = segs[0].startUs < Math.round(segments()[0].a * 1e6) - 20000 ? ` · empieza ${((Math.round(segments()[0].a * 1e6) - segs[0].startUs) / 1e6).toFixed(1)} s antes (fotograma clave)` : '';
-  toast(`Copia rápida: ${done} fotogramas en ${secs.toFixed(1)} s → ${outName()}${lead}`, 'info', 'Exportación completada', 9000);
+  if (!collector) toast(`Copia rápida: ${done} fotogramas en ${secs.toFixed(1)} s → ${outName()}${lead}`, 'info', 'Exportación completada', 9000);
 }
 
 async function exportWebCodecs(job) {
@@ -1022,7 +1090,7 @@ async function exportWebCodecs(job) {
     const pf = Object.fromEntries(Object.entries(prof).map(([k, v]) => [k, k.startsWith('wait') && k !== 'wait' ? v : +(v / 1000).toFixed(2)]));
     console.log('[export]', JSON.stringify({ frames: encoded, secs: +secs.toFixed(2), fps: +(encoded / secs).toFixed(1), w: oW, h: oH, prof: pf }));
     if (DEV) window.__exportProf = { frames: encoded, secs: +secs.toFixed(2), ...pf, enc: encCfg.hardwareAcceleration || '', codec: encCfg.codec };
-    toast(`${encoded} fotogramas en ${secs.toFixed(0)} s → ${outName()}` + (patched ? ` · ${patched} fallos cortos tapados` : ''), 'info', 'Exportación completada', 9000);
+    if (!collector) toast(`${encoded} fotogramas en ${secs.toFixed(0)} s → ${outName()}` + (patched ? ` · ${patched} fallos cortos tapados` : ''), 'info', 'Exportación completada', 9000);
   } catch (e) {
     if (e.message === 'cancelado' || job.cancel) { closeModal(); toast('Exportación cancelada.', 'warn'); }
     else throw e;
@@ -1141,10 +1209,12 @@ async function exportRealtime(job) {
   if (job.cancel) { closeModal(); toast('Exportación cancelada.', 'warn'); return; }
   if (!chunks.length) throw new Error('La grabación no produjo datos.');
   finishDownload(new Blob(chunks, { type: mime.split(';')[0] }), outName(ext));
-  toast(`Guardado ${outName(ext)}`, 'info', 'Exportación completada (tiempo real)', 9000);
+  if (!collector) toast(`Guardado ${outName(ext)}`, 'info', 'Exportación completada (tiempo real)', 9000);
 }
 
 $('#fastCopy').addEventListener('change', e => { state.fastCopy = e.target.checked; updateSummary(); });
+$('#splitSegs').checked = splitOn();
+$('#splitSegs').addEventListener('change', e => { store.set('splitSegs', e.target.checked); updateSummary(); });
 
 export {
   makeSampleReader,
