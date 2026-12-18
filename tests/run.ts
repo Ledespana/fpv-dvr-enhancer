@@ -8,7 +8,8 @@
    3. Sincronía A/V: en el clip aparece un cuadro blanco y suena un pitido a la vez (t = 2 s);
       en el vídeo exportado ambos deben coincidir con un error menor que 1 fotograma.
    4. Varios tramos: [0,8 s, 1,3 s] + [2,0 s, 2,5 s] se exportan unidos (1 s); el cuadro y el pitido
-      deben caer justo en la unión (0,5 s) y seguir sincronizados.
+      deben caer justo en la unión (0,5 s) y seguir sincronizados. Con el orden cambiado (el segundo
+      primero, desde 0,1 s antes del pitido), a los 0,1 s.
 
    Requisitos: Google Chrome, ffmpeg y ffprobe en el PATH. Los ganchos de prueba de la app
    (window.__app, ?src=, __noDownload) solo existen en localhost. */
@@ -108,9 +109,9 @@ async function waitFor(expression: string, timeoutS: number): Promise<boolean> {
 }
 
 /** Exporta con la app (tramos [[a, b], …]) y mide el resultado con ffprobe/ffmpeg. */
-async function exportAndMeasure(segs: number[][], name: string) {
+async function exportAndMeasure(segs: number[][], name: string, order: number[] | null = null) {
   const js = JSON.stringify(segs.map(([a, b]) => ({ a, b })));
-  await evaluate(`(() => { const s = __app.state; s.segs = ${js}; s.seg = 0; s.tIn = s.segs[0].a; s.tOut = s.segs[0].b; const a = document.querySelector('#audioSrc'); a.value = 'a'; a.dispatchEvent(new Event('change')); window.__noDownload = true; window.__lastExport = null; document.querySelector('#btnExport').click(); })()`);
+  await evaluate(`(() => { const s = __app.state; s.segs = ${js}; s.segOrder = ${JSON.stringify(order)}; s.seg = 0; s.tIn = s.segs[0].a; s.tOut = s.segs[0].b; const a = document.querySelector('#audioSrc'); a.value = 'a'; a.dispatchEvent(new Event('change')); window.__noDownload = true; window.__lastExport = null; document.querySelector('#btnExport').click(); })()`);
   const exported = await waitFor(`window.__lastExport`, 120);
   if (!exported) return null;
   const b64 = await evaluate<string>(`(async () => { const b = new Uint8Array(await window.__lastExport.blob.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); })()`);
@@ -165,6 +166,15 @@ try {
   check('tramos: pista de audio', isFinite(m2.adur) && Math.abs(m2.adur - 1) < 0.1, isFinite(m2.adur) ? `${m2.adur} s` : 'sin audio');
   check('tramos: cuadro en la unión', m2.flash >= 0 && Math.abs(m2.tVideo - join) <= 1.5 / FPS, `vídeo ${m2.tVideo.toFixed(3)} s (esperado ${join.toFixed(3)} s)`);
   check('tramos: sincronía A/V', m2.flash >= 0 && m2.onset >= 0 && Math.abs(m2.tAudio - m2.tVideo) < 1 / FPS, `audio − vídeo = ${((m2.tAudio - m2.tVideo) * 1000).toFixed(1)} ms`);
+
+  /* ---------- Prueba 4b: tramos en otro orden (el segundo primero; empieza 0,1 s antes del pitido: justo en el
+     instante 0 los primeros ~43 ms del AAC no se pueden medir bien) ---------- */
+  const m2b = await exportAndMeasure([[0.8, 1.3], [EVENT_T - 0.1, EVENT_T + 0.4]], 'export-tramos-orden.mp4', [1, 0]);
+  check('orden: exportación sin errores', !!m2b && exceptions.length === 0, exceptions.join(' | '));
+  if (!m2b) throw new Error('no exportó los tramos en otro orden');
+  check('orden: 1 s de vídeo', Math.abs(m2b.frames - FPS) <= 1 && Math.abs(m2b.dur - 1) < 0.03, `${m2b.frames} fotogramas, ${m2b.dur} s`);
+  check('orden: cuadro en el primer tramo', m2b.flash >= 0 && Math.abs(m2b.tVideo - 0.1) <= 1.5 / FPS, `vídeo ${m2b.tVideo.toFixed(3)} s (esperado 0.100 s)`);
+  check('orden: sincronía A/V', m2b.flash >= 0 && m2b.onset >= 0 && Math.abs(m2b.tAudio - m2b.tVideo) < 1 / FPS, `audio − vídeo = ${((m2b.tAudio - m2b.tVideo) * 1000).toFixed(1)} ms`);
 
   /* ---------- Prueba 5: canal izquierdo + compresor ---------- */
   await evaluate(`(() => { const c = document.querySelector('#audioCh'); c.value = 'L'; c.dispatchEvent(new Event('change')); const k = document.querySelector('#aComp'); k.checked = true; k.dispatchEvent(new Event('change')); })()`);

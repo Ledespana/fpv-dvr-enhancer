@@ -63,13 +63,17 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>
           <span>App para iPhone y iPad</span>
         </a>
+        <a class="btn primary big" id="heroAndroid" href="https://play.google.com/store/apps/details?id=com.fpvdvrenhancer.app" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>
+          <span>App para Android</span>
+        </a>
         <a class="btn big guide-btn" id="heroGuide" href="/guide">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
           <span>Cómo se usa</span>
         </a>
       </div>
       <p class="hero-note">La web es totalmente gratis · MP4, MOV, TS o AVI de las gafas · también puedes arrastrar el vídeo aquí</p>
-      <p class="hero-note">App para iPhone y iPad: funciona sin conexión, en el campo de vuelo</p>
+      <p class="hero-note">Apps para iPhone, iPad y Android: funcionan sin conexión, en el campo de vuelo</p>
     </div>
     <div class="compare hidden" id="compare" data-before="img/landing/before.mp4" data-before-sm="img/landing/before-sm.mp4" data-after="img/landing/after.mp4" data-after-sm="img/landing/after-sm.mp4">
       <video class="cmp-after" muted loop playsinline preload="metadata"></video>
@@ -135,7 +139,7 @@
       </div>
       <div class="feature">
         <h3>Privado y sin marca de agua</h3>
-        <p>Todo se procesa en tu equipo: el vídeo no se sube a ningún sitio. Web gratis y app para iPhone y iPad sin conexión.</p>
+        <p>Todo se procesa en tu equipo: el vídeo no se sube a ningún sitio. Web gratis y apps para iPhone, iPad y Android sin conexión.</p>
       </div>
     </div>
   </div>
@@ -211,7 +215,7 @@
     </details>
     <details class="qa">
       <summary>¿Funciona en el móvil?</summary>
-      <p>Sí, con Chrome o Safari actualizados. Al exportar, deja la pantalla encendida y no cambies de app. En un ordenador exporta más rápido. En iPhone y iPad también tienes la app.</p>
+      <p>Sí, con Chrome o Safari actualizados. Al exportar, deja la pantalla encendida y no cambies de app. En un ordenador exporta más rápido. En iPhone, iPad y Android también tienes la app.</p>
     </details>
     <details class="qa">
       <summary>¿Es gratis?</summary>
@@ -221,6 +225,11 @@
       <summary>¿Hay app para iPhone y iPad?</summary>
       <p>Sí: FPV DVR Enhancer Pro, en la App Store. Usa el mismo motor que la web y funciona totalmente sin conexión: límpialo en el campo nada más aterrizar, sin cobertura, y compártelo cuando vuelvas a tener señal. La app es de pago; la web sigue siendo gratis.</p>
       <p><a href="https://apps.apple.com/app/id6837929910" target="_blank" rel="noopener">Ver en la App Store</a></p>
+    </details>
+    <details class="qa">
+      <summary>¿Hay app para Android?</summary>
+      <p>Sí: FPV DVR Enhancer, en Google Play. Usa el mismo motor que la web y funciona sin conexión, como la de iPhone: límpialo en el campo nada más aterrizar y compártelo cuando vuelvas a tener señal. La app es de pago; la web sigue siendo gratis.</p>
+      <p><a href="https://play.google.com/store/apps/details?id=com.fpvdvrenhancer.app" target="_blank" rel="noopener">Ver en Google Play</a></p>
     </details>
     <details class="qa">
       <summary>¿Y el vídeo digital (DJI, Walksnail, HDZero)?</summary>
@@ -289,6 +298,9 @@
         <button class="btn ghost" id="btnSegCut" title="Tramo: dentro de un tramo lo divide en el cursor (para poner una parte a otra velocidad); fuera, crea uno nuevo (N). Los tramos se exportan unidos">✂ Tramo</button>
         <button class="btn ghost hidden" id="btnSegBest" title="Mejores momentos: un tramo de ~4 s con cada uno (marcados con ▲ en la línea de tiempo). Pulsa otra vez para volver a tus tramos">▲ Momentos</button>
         <button class="btn ghost hidden" id="btnSegDel" title="Quitar el tramo seleccionado">× Tramo</button>
+        <button class="btn ghost hidden" id="btnSegEarlier" title="Unir el tramo seleccionado antes (el número es su puesto al exportar)">◀</button>
+        <button class="btn ghost hidden" id="btnSegLater" title="Unir el tramo seleccionado después (el número es su puesto al exportar)">▶</button>
+        <button class="btn ghost hidden" id="btnSegTimeOrder" title="Unir los tramos en el orden del vídeo">Por tiempo</button>
         <label class="seg-rate" title="Velocidad del tramo seleccionado: cámara lenta (25–75 %), acelerado (125–200 %) o hyperlapse (400 %, 800 %)"><span>Velocidad</span>
           <select id="segRate"><option value="0.25">25 %</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1" selected>100 %</option><option value="1.25">125 %</option><option value="1.5">150 %</option><option value="2">200 %</option><option value="4">400 %</option><option value="8">800 %</option></select></label>
         <button class="btn on" id="btnCompare" title="Comparar antes / después (C)">
@@ -356,6 +368,9 @@
               <button data-source="digital"><b>Digital</b>color y efectos</button>
               <button data-source="none"><b>Sin cambios</b>imagen tal cual</button>
             </div>
+          </div>
+          <div class="section" id="repairSec">
+            <label class="toggle"><span>Reparar<small id="repairSub">Estática, nieve, arcoíris y fotogramas rotos. Desactívala si se pasa</small></span><span class="switch"><input type="checkbox" id="repairOn" checked><i></i></span></label>
           </div>
           <div class="section" id="levelSec">
             <h3><span>Señal<i class="info" tabindex="0" data-tip="Cuánto hay que limpiar. Se elige sola al analizar el vídeo (nieve y fallos de recepción); puedes cambiarla. Fija todos los controles de limpieza a la vez.">i</i></span><span class="tagline" id="levelTag"></span></h3>

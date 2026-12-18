@@ -276,7 +276,8 @@ class Renderer {
     // de ruido: _computeS etalona directamente la entrada. Mucho más rápido que la cadena analógica.
     // «Sin cambios» (bypass) también: se muestra el vídeo original, el resultado de la limpieza no se usaría
     // Digital con «Reducir grano» (P.dn): sigue por la cadena temporal de abajo (con los ajustes de la señal a 0)
-    if ((P.digital && !(P.dn > 0)) || P.bypass) {
+    // Analógico con «Reparar» apagado (P.noRepair): igual, con los niveles automáticos
+    if ((P.digital && !(P.dn > 0)) || P.bypass || P.noRepair) {
       if (P.motion && this.hasPrev) this._motion(c, pv);   // cámara lenta: fotogramas intermedios
       if (!commit) { this.scratch = c; return; }
       this.scratch = null;
@@ -463,7 +464,7 @@ class Renderer {
     const [W, H] = [this.W, this.H];
 
     // Digital: se etalona la entrada tal cual (sin denoise espacial ni filtro de croma)
-    const dig = !!((P.digital && !(P.dn > 0)) || P.bypass);   // en «Sin cambios» solo se usa para el fondo desenfocado
+    const dig = !!((P.digital && !(P.dn > 0)) || P.bypass || P.noRepair);   // en «Sin cambios» solo se usa para el fondo desenfocado
     // Denoise espacial
     const sigma = Math.max(0.004, P.noise || 0.01);
     if (!dig) this._run(this.p.bilateral, this.den, {

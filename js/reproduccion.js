@@ -1,6 +1,6 @@
 import { prepareMap, momentsProgress } from './mapa.js';
 import { audio, audioSourceKey, audioStatus, checkListenDrift, drawWave, getAudioData, refreshSndLabel, startListen, stopListen, updateAudioInfo, vuLoop } from './audio.js';
-import { bActive, hasSpeed, layout, outputSize, params, scaleLayout, segments, segTotal, state, store } from './estado.js';
+import { bActive, exportSegments, hasSpeed, layout, outputSize, params, scaleLayout, segOrderIdx, segOrderInserted, segOrderRemoved, segments, segTotal, state, store } from './estado.js';
 import { makeSampleReader, updateSummary } from './exportar.js';
 import { rateAt } from './velocidad.js';
 import { syncB, updateBTimeline, uploadPreviewB } from './piloto.js';
@@ -16,7 +16,7 @@ let segsBeforeBest = null;   // tus tramos antes de «▲ Momentos» (para volve
 let lastMediaTime = -1, renderQueued = false, rvfcActive = false, lastR = null;
 
 /** ¿Se rehacen fotogramas rotos? Solo en analógico (no en Digital ni en Sin cambios). */
-function patchOn() { return !!state.settings.patch && (!state.ui.source || state.ui.source === 'analog'); }
+function patchOn() { return !!state.settings.patch && !state.noRepair && (!state.ui.source || state.ui.source === 'analog'); }
 function previewRender() {
   const R = activeR();
   if (!R || !R.hasPrev) return;
@@ -182,12 +182,12 @@ function onVideoFrame(now, meta) {
     if (bActive()) { syncB(); $('#tlBHead').style.left = (video.currentTime / state.duration * 100) + '%'; }
     checkListenDrift();
     // velocidad del tramo, con las rampas suaves entre tramos contiguos (como al exportar)
-    if (state.playing && hasSpeed()) { const r = rateAt(segments(), video.currentTime); if (Math.abs(video.playbackRate - r) > 0.01) video.playbackRate = r; }
+    if (state.playing && hasSpeed()) { const r = rateAt(exportSegments(), video.currentTime); if (Math.abs(video.playbackRate - r) > 0.01) video.playbackRate = r; }
     if (state.playing && video.currentTime >= state.tOut - 0.5 / state.fps) {
-      // varios tramos: se reproducen seguidos, como quedarán al exportar
-      const last = state.seg >= state.segs.length - 1;
-      if (!last) { selectSeg(state.seg + 1); video.currentTime = state.tIn; }
-      else if (state.loop) { if (state.segs.length > 1) selectSeg(0); video.currentTime = state.tIn; }
+      // varios tramos: se reproducen seguidos, como quedarán al exportar (en su orden)
+      const o = segOrderIdx(), p = o.indexOf(state.seg), last = p >= o.length - 1;
+      if (!last) { selectSeg(o[p + 1]); video.currentTime = state.tIn; }
+      else if (state.loop) { if (state.segs.length > 1) selectSeg(o[0]); video.currentTime = state.tIn; }
       else { pause(); }
     }
   });
@@ -256,6 +256,17 @@ $('#btnMute').addEventListener('click', () => {
 });
 $('#btnSegCut').addEventListener('click', () => cutSeg(video.currentTime));
 $('#btnSegDel').addEventListener('click', () => removeSeg());
+/** Mueve el tramo elegido un puesto antes (d = −1) o después (+1) al unirlos. */
+function moveSeg(d) {
+  const o = segOrderIdx().slice(), p = o.indexOf(state.seg);
+  if (p < 0 || p + d < 0 || p + d >= o.length) return;
+  [o[p], o[p + d]] = [o[p + d], o[p]];
+  state.segOrder = o.every((v, i) => v === i) ? null : o;
+  updateTimeline(); updateSummary();
+}
+$('#btnSegEarlier').addEventListener('click', () => moveSeg(-1));
+$('#btnSegLater').addEventListener('click', () => moveSeg(1));
+$('#btnSegTimeOrder').addEventListener('click', () => { state.segOrder = null; updateTimeline(); updateSummary(); });
 /* Tramos: cada uno queda entre el anterior y el siguiente (sin solaparse). */
 function segLo() { return state.seg > 0 ? state.segs[state.seg - 1].b : 0; }
 function segHi() { return state.seg < state.segs.length - 1 ? state.segs[state.seg + 1].a : state.duration; }
@@ -305,17 +316,17 @@ function addMoment(m) {
   const a = Math.max(m.a, prev ? prev.b : 0), b = Math.min(m.b, next ? next.a : state.duration);
   if (b - a < 1) { toast('No cabe un tramo aquí: está pegado a otro.', 'warn'); return; }
   segs.push({ a, b, r: 1 }); segs.sort((x, y) => x.a - y.a);
-  state.segs = segs; state.seg = -1; selectSeg(segs.findIndex(s => s.a === a)); seekPreview(a);
+  state.segs = segs; state.seg = -1; segOrderInserted(segs.findIndex(s => s.a === a)); selectSeg(segs.findIndex(s => s.a === a)); seekPreview(a);
 }
 $('#btnSegBest').addEventListener('click', () => {
   if (segsBeforeBest) {   // otra vez: vuelven tus tramos
-    state.segs = segsBeforeBest; segsBeforeBest = null; state.seg = -1; selectSeg(0); seekPreview(state.tIn);
+    state.segs = segsBeforeBest; segsBeforeBest = null; state.segOrder = null; state.seg = -1; selectSeg(0); seekPreview(state.tIn);
     toast('Vuelven tus tramos.', 'info'); return;
   }
   const ms = state.moments || [];
   if (!ms.length) return;
   segsBeforeBest = segments().map(s => ({ ...s }));
-  state.segs = ms.map(m => ({ a: m.a, b: m.b, r: 1 })); state.seg = -1; selectSeg(0); seekPreview(state.tIn);
+  state.segs = ms.map(m => ({ a: m.a, b: m.b, r: 1 })); state.segOrder = null; state.seg = -1; selectSeg(0); seekPreview(state.tIn);
   toast(`${ms.length} mejores momentos, un tramo de ~4 s cada uno. Ajústalos o ponles cámara lenta; pulsa «▲ Momentos» otra vez para volver a tus tramos.`, 'info', 'Mejores momentos', 9000);
 });
 
@@ -325,7 +336,7 @@ function splitSeg(t) {
   if (t <= state.tIn + 0.2 || t >= state.tOut - 0.2) { toast('Pon el cursor dentro del tramo seleccionado (a más de 0,2 s de su inicio y su fin) y vuelve a pulsar «✂ Tramo».', 'warn'); return; }
   const segs = segments(), i = Math.max(0, state.seg), s = segs[i];
   segs.splice(i, 1, { a: s.a, b: t, r: s.r || 1 }, { a: t, b: s.b, r: s.r || 1 });
-  state.segs = segs; state.seg = -1;
+  state.segs = segs; state.seg = -1; segOrderInserted(i + 1);
   selectSeg(i + 1);
   toast(`Tramo dividido: ahora tienes ${segs.length}. Elige la velocidad del tramo seleccionado (p. ej. 50 % para cámara lenta).`, 'info');
 }
@@ -345,14 +356,14 @@ function addSeg(t) {
   const next = segs.find(s => s.a > t), b = Math.min(next ? next.a : state.duration, t + 5);
   if (b - t < 0.2) { toast('No cabe otro tramo aquí.', 'warn'); return; }
   segs.push({ a: t, b, r: 1 }); segs.sort((x, y) => x.a - y.a);
-  state.segs = segs; state.seg = segs.findIndex(s => s.a === t);
+  state.segs = segs; state.seg = segs.findIndex(s => s.a === t); segOrderInserted(state.seg);
   state.tIn = t; state.tOut = b; state.tRate = 1; applyRate();
   updateTimeline(); updateSummary(); trimChangedAudio();
   toast(`Tramo ${state.seg + 1} de ${segs.length}: ajusta su inicio y fin. Se exportan unidos.`, 'info');
 }
 function removeSeg() {
   if (state.segs.length < 2) return;
-  state.segs = segments(); state.segs.splice(state.seg, 1);
+  state.segs = segments(); state.segs.splice(state.seg, 1); segOrderRemoved(state.seg);
   const i = Math.min(state.seg, state.segs.length - 1);
   state.seg = -1; selectSeg(i);
 }
@@ -388,17 +399,23 @@ function updateTimeline() {
   // tramos no activos (numerados) y número del activo
   const multi = state.segs.length > 1;
   const pct = r => (r && r !== 1 ? ` · ${Math.round(r * 100)} %` : '');
+  const o = segOrderIdx(), num = i => o.indexOf(i) + 1;   // número: su puesto al unirlos (por defecto, el del tiempo)
+  const timeOrder = o.every((v, i) => v === i);
   $('#tlSegs').innerHTML = multi ? state.segs.map((s, i) => i === state.seg ? '' :
-    `<div class="tl-seg${s.r && s.r !== 1 ? ' tl-rate' : ''}" data-i="${i}" style="left:${s.a / d * 100}%;width:${(s.b - s.a) / d * 100}%"><span class="tl-num">${i + 1}${pct(s.r)}</span></div>`).join('') : '';
-  $('#tlRange').innerHTML = multi || state.tRate !== 1 ? `<span class="tl-num">${multi ? state.seg + 1 : ''}${pct(state.tRate)}</span>` : '';
+    `<div class="tl-seg${s.r && s.r !== 1 ? ' tl-rate' : ''}" data-i="${i}" style="left:${s.a / d * 100}%;width:${(s.b - s.a) / d * 100}%"><span class="tl-num">${num(i)}${pct(s.r)}</span></div>`).join('') : '';
+  $('#tlRange').innerHTML = multi || state.tRate !== 1 ? `<span class="tl-num">${multi ? num(state.seg) : ''}${pct(state.tRate)}</span>` : '';
   $('#tlRange').classList.toggle('tl-rate', (state.tRate || 1) !== 1);
   // mejores momentos: marcas ▲ (tocar una crea un tramo alrededor) y el botón de todos
   const ms = state.moments || [], WHY = { velocidad: 'Velocidad', giro: 'Giro cerrado', picado: 'Picado', rasante: 'Pasada rasante', movimiento: 'Mucho movimiento' };
   $('#tlMarks').innerHTML = ms.map((m, i) => `<button class="tl-mark" data-m="${i}" style="left:${m.t / d * 100}%" title="${WHY[m.why] || m.why}${m.why === 'velocidad' || m.why === 'rasante' ? ` (${Math.round(m.value)} km/h)` : ''} · ${fmtTime(m.t)}: toca para crear un tramo">▲</button>`).join('');
   syncBestBtn();
   $('#btnSegDel').classList.toggle('hidden', !multi);
+  // orden al unirlos: mover el tramo elegido antes o después; «Por tiempo» lo deshace
+  $('#btnSegEarlier').classList.toggle('hidden', !multi); $('#btnSegLater').classList.toggle('hidden', !multi);
+  $('#btnSegEarlier').disabled = o.indexOf(state.seg) <= 0; $('#btnSegLater').disabled = o.indexOf(state.seg) >= o.length - 1;
+  $('#btnSegTimeOrder').classList.toggle('hidden', !multi || timeOrder);
   $('#lblIn').textContent = fmtTime(state.tIn); $('#lblOut').textContent = fmtTime(state.tOut);
-  $('#lblLen').textContent = multi ? `Tramo ${state.seg + 1}/${state.segs.length} · total ${fmtTime(segTotal())}` : 'Duración ' + fmtTime(segTotal());
+  $('#lblLen').textContent = multi ? `Tramo ${num(state.seg)}/${state.segs.length} · total ${fmtTime(segTotal())}` : 'Duración ' + fmtTime(segTotal());
   $('#tDur').textContent = fmtTime(state.duration);
   if (bActive()) updateBTimeline();   // la barra Piloto atenúa lo que queda fuera de los tramos
   updateTimeUI();

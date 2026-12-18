@@ -105,7 +105,7 @@ async function loadFile(file, opts = {}) {
   }
   state.vw = video.videoWidth; state.vh = video.videoHeight; state.duration = video.duration;
   state.tIn = 0; state.tOut = state.duration;
-  state.segs = [{ a: 0, b: state.duration }]; state.seg = 0; state.tRate = 1; video.playbackRate = 1;
+  state.segs = [{ a: 0, b: state.duration }]; state.segOrder = null; state.seg = 0; state.tRate = 1; video.playbackRate = 1;
   // Metadatos del contenedor (fps, códec) y compatibilidad de WebCodecs
   // (se espera: los análisis siguientes decodifican con WebCodecs usando el índice del MP4)
   await probeContainer(file).catch(err => console.warn(err));

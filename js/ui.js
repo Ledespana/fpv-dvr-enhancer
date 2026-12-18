@@ -64,7 +64,17 @@ function syncSourceUI() {
   $('#brandMode').textContent = none ? 'sin cambios' : dig ? 'digital' : 'analógico';   // la fuente, junto al nombre
   $('[data-pane="image"]').classList.toggle('no-proc', none);
   $('[data-pane="image"]').classList.toggle('digital', dig);
+  $('[data-pane="image"]').classList.toggle('no-repair', !!state.noRepair);
+  $('#repairOn').checked = !state.noRepair;
+  $('#repairSub').textContent = state.noRepair ? 'Desactivada: sin limpieza ni fotogramas reconstruidos, solo color y estilo'
+    : 'Estática, nieve, arcoíris y fotogramas rotos. Desactívala si se pasa';
 }
+/* «Reparar» (Analógico): apagado, sin limpieza ni fotogramas rehechos; quedan niveles, estilo y color */
+$('#repairOn').addEventListener('change', e => {
+  state.noRepair = !e.target.checked;
+  syncSourceUI(); updateSummary();
+  if (state.vw) reprocessCurrent();
+});
 $('#sourceSeg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.dataset.source === state.ui.source) return;
   state.ui.source = b.dataset.source;

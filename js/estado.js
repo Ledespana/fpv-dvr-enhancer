@@ -139,6 +139,7 @@ const state = {
   nd: 0,                     // efecto filtro ND del modo Digital (obturación: 0.5 = 180°)
   glow: 0,                   // efecto brillo del modo Digital (0 = apagado)
   dn: 0,                     // reducir grano en Digital (filtro temporal con movimiento; 0 = apagado)
+  noRepair: false,           // Analógico con «Reparar» apagado: sin limpieza ni fotogramas rehechos; niveles, estilo y color sí
   glowType: 'mist',          // 'mist' (filtro de difusión) | 'halo' (halación de película, CineStill)
   lens: 0,                   // corrección de ojo de pez (0 = no; 1 = rectilínea). No se guarda: es de la cámara
   lensCircle: 0,             // radio de la imagen útil si la lente no llega a las esquinas (fracción del ancho; 0 = llega)
@@ -148,6 +149,7 @@ const state = {
   tRate: 1,                  // velocidad del tramo seleccionado (1 = normal, 0.5 = cámara lenta al 50 %, 2 = el doble)
   tIn: 0, tOut: 0,          // tramo activo (el que se edita)
   segs: [], seg: 0,          // todos los tramos de recorte, ordenados y sin solaparse; seg = índice del activo
+  segOrder: null,            // orden al unirlos al exportar: índices de segs; null = el del tiempo
   split: 0.5, compare: true,
   playing: false, loop: true,
 };
@@ -206,6 +208,11 @@ function params() {
   p.lens = state.lens || 0; p.lensR = state.lensCircle || 0;   // corrección de ojo de pez (geometría, en la composición)
   if (p.lens > 0) p.lensBox = contentRect();                  // sobre la imagen sin las bandas negras (aunque lleven OSD)
   p.osdHard = sp.ws > 1;    // OSD de letras pequeñas (fuente ampliada): tratamiento más firme (ver FS_COMPOSITE)
+  if ((!state.ui.source || state.ui.source === 'analog') && state.noRepair) {
+    // «Reparar» apagado: como Digital (la imagen va directa al etalonado), pero con niveles automáticos y el estilo
+    Object.assign(p, { noRepair: true, tnr: 0, snr: 0, cnr: 0, rainbow: 0, snow: 0, cglitch: 0, repair: 0,
+      patch: false, debob: false, osdSharp: 0 });
+  }
   if (state.ui.source === 'digital') {
     // Digital (DJI, Walksnail…): sin limpieza analógica; solo color, estilo y efectos (camino ligero del renderer)
     // Reducir grano: el filtro temporal del analógico (con movimiento) y un poco de espacial y de croma; nada de lo
@@ -247,8 +254,23 @@ function segments() {
   if (!state.segs.length) return [cur()];
   return state.segs.map((s, i) => (i === state.seg ? cur() : { r: 1, ...s, ease: true }));
 }
+/** Índices de los tramos en el orden en que se unen al exportar (el usuario lo puede cambiar; si no, el del tiempo). */
+function segOrderIdx(n = Math.max(1, state.segs.length)) {
+  const o = state.segOrder;
+  return o && o.length === n ? o : Array.from({ length: n }, (_, i) => i);
+}
+/** Tramos (segments()) en el orden de exportación. */
+function exportSegments() { const S = segments(); return segOrderIdx(S.length).map(i => S[i]); }
+/** Nuevo tramo en el índice k (por tiempo): va justo detrás del que tiene delante en el tiempo. */
+function segOrderInserted(k) {
+  const o = state.segOrder; if (!o) return;
+  const p = k === 0 ? 0 : o.indexOf(k - 1) + 1, n = o.map(i => (i >= k ? i + 1 : i));
+  n.splice(p, 0, k); state.segOrder = n;
+}
+/** Tramo k quitado. */
+function segOrderRemoved(k) { const o = state.segOrder; if (o) state.segOrder = o.filter(i => i !== k).map(i => (i > k ? i - 1 : i)); }
 /** Duración total exportada (suma de los tramos, con su velocidad: un tramo al 50 % dura el doble). */
-function segTotal() { const S = segments(); return S.reduce((n, s, i) => n + segSpeedMap(S, i).len, 0); }
+function segTotal() { const S = exportSegments(); return S.reduce((n, s, i) => n + segSpeedMap(S, i).len, 0); }
 /** Zona con imagen (sin las bandas negras de las gafas, aunque lleven OSD), relativa al recorte: [x0, y0, x1, y1] en 0..1. */
 function contentRect() {
   const c = state.content, r = cropRect();
@@ -378,6 +400,10 @@ function scaleLayout(L, k) {
 
 export {
   FIXED_FORCE,
+  exportSegments,
+  segOrderIdx,
+  segOrderInserted,
+  segOrderRemoved,
   isDigital,
   hasSpeed,
   outFps,

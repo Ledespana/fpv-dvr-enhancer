@@ -4,7 +4,7 @@ import { marks } from './poi.js';
 import { osdMaskCanvas, seekTo } from './analisis.js';
 import { audioIsNeutral, audioOffset, audioSourceKey, getAudioData } from './audio.js';
 import { ffmpegCmd, probeContainer } from './carga.js';
-import { bActive, bRange, bTimeAt, bVirtual, cropRect, hasSpeed, outFps, layout, outputSize, params, segments, segTotal, sourceProfile, state, store, workScaleLayout } from './estado.js';
+import { bActive, bRange, bTimeAt, bVirtual, cropRect, exportSegments, hasSpeed, outFps, layout, outputSize, params, segments, segTotal, sourceProfile, state, store, workScaleLayout } from './estado.js';
 import { uploadPreviewB } from './piloto.js';
 import { Renderer } from './renderer.js';
 import { pause, reprocessCurrent } from './reproduccion.js';
@@ -203,7 +203,7 @@ function errorDetails(e, job) {
     `WebCodecs: VideoDecoder ${'VideoDecoder' in window ? 'sí' : 'no'} · VideoEncoder ${'VideoEncoder' in window ? 'sí' : 'no'} · AudioDecoder ${'AudioDecoder' in window ? 'sí' : 'no'} · AudioEncoder ${'AudioEncoder' in window ? 'sí' : 'no'}`,
     `Vídeo: ${V ? `${V.codec} ${V.width}×${V.height} ${V.samples.length} muestras` : '-'} · ${state.file ? (state.file.size / 1e6).toFixed(0) + ' MB' : ''}`,
     `Audio: ${A ? `${A.codec} ${A.sampleRate} Hz ${A.channels} canales asc=${hex(A.asc)}` : 'ninguno'} · fuente ${$('#audioSrc').value}`,
-    `Salida: ${oW}×${oH} ${state.fps} fps ${state.bitrate} Mbps · tramos ${segments().map(g => g.a.toFixed(2) + '–' + g.b.toFixed(2)).join(', ')} s`,
+    `Salida: ${oW}×${oH} ${state.fps} fps ${state.bitrate} Mbps · tramos ${exportSegments().map(g => g.a.toFixed(2) + '–' + g.b.toFixed(2)).join(', ')} s`,
     `Pila: ${(e && e.stack || '').split('\n').slice(0, 4).join(' | ')}`,
   ].join('\n');
 }
@@ -239,7 +239,7 @@ async function startExport() {
   pause();
   const job = exportJob = { cancel: false };
   // analítica: cuántas exportaciones empiezan, terminan o fallan (y en qué paso), sobre todo en móvil
-  const tStart = performance.now(), len = segTotal(), all = segments(), nSegs = all.length;
+  const tStart = performance.now(), len = segTotal(), all = exportSegments(), nSegs = all.length;   // en el orden de exportación
   const split = nSegs > 1 && splitOn();
   const ev = () => ({ quality: state.bitrate + 'Mbps', clip_s: bucket(len, [30, 60, 180, 600]), mins: +((performance.now() - tStart) / 60000).toFixed(1), segs: nSegs, split, minimap: !!mapGeom(...outputSize()), view3d: bVirtual() });
   track('export_start', ev());
@@ -580,7 +580,7 @@ async function exportCopy(job) {
   const dtsOf = s => Math.round(s.dts * 1e6 / ts);
   // Tramos: del fotograma clave anterior al inicio hasta el último fotograma antes del fin (en orden de
   // decodificación se incluye todo lo que hace falta para decodificarlos)
-  const segs = segments().filter(g => g.b - g.a > 0.05).map(g => {
+  const segs = exportSegments().filter(g => g.b - g.a > 0.05).map(g => {
     const inUs = Math.round(g.a * 1e6), outUs = Math.round(g.b * 1e6);
     let startIdx = 0;
     for (let i = 0; i < V.samples.length; i++) { if (V.samples[i].is_sync && usOf(V.samples[i], ts) <= inUs + 1000) startIdx = i; else if (usOf(V.samples[i], ts) > inUs + 1e6) break; }
@@ -689,7 +689,7 @@ async function exportCopy(job) {
   finishDownload(sink.blob('video/mp4'), outName());
   const secs = (performance.now() - t0) / 1000;
   console.log('[export]', JSON.stringify({ copy: true, frames: done, secs: +secs.toFixed(2), w: V.width, h: V.height }));
-  const lead = segs[0].startUs < Math.round(segments()[0].a * 1e6) - 20000 ? ` · empieza ${((Math.round(segments()[0].a * 1e6) - segs[0].startUs) / 1e6).toFixed(1)} s antes (fotograma clave)` : '';
+  const lead = segs[0].startUs < Math.round(exportSegments()[0].a * 1e6) - 20000 ? ` · empieza ${((Math.round(exportSegments()[0].a * 1e6) - segs[0].startUs) / 1e6).toFixed(1)} s antes (fotograma clave)` : '';
   if (!collector) toast(`Copia rápida: ${done} fotogramas en ${secs.toFixed(1)} s → ${outName()}${lead}`, 'info', 'Exportación completada', 9000);
 }
 
@@ -708,7 +708,8 @@ async function exportWebCodecs(job) {
   // r: velocidad del tramo (0.5 = cámara lenta al 50 %). sm: mapa de velocidad (con rampas suaves en los cortes
   // con tramos contiguos a otra velocidad, ver velocidad.js). tick: el tramo se emite a ritmo fijo de salida, con
   // fotogramas intermedios donde va lento; los tramos normales siguen el camino de siempre (un fotograma por fotograma).
-  const segs = segments().filter(g => g.b - g.a > 0.05).map(g => ({ inUs: Math.round(g.a * 1e6), outUs: Math.round(g.b * 1e6), r: g.r || 1, ease: g.ease !== false }));
+  // en el orden de exportación (el usuario puede cambiarlo): cada tramo se lee desde su fotograma clave
+  const segs = exportSegments().filter(g => g.b - g.a > 0.05).map(g => ({ inUs: Math.round(g.a * 1e6), outUs: Math.round(g.b * 1e6), r: g.r || 1, ease: g.ease !== false }));
   const speedOn = segs.some(g => g.r !== 1);
   const spd = segs.map(g => ({ a: g.inUs, b: g.outUs, r: g.r, ease: g.ease }));
   // a menos fps que el DVR, todos los tramos se emiten a ritmo fijo (se toma el fotograma real más cercano)

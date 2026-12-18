@@ -420,6 +420,7 @@ pre.cmd { background: var(--bg); border: 1px solid var(--line); border-radius: 1
 .digital-only { display: none; }
 [data-pane="image"].digital .digital-only { display: block; }
 [data-pane="image"].digital #levelSec, [data-pane="image"].digital #grp-clean { display: none; }
+[data-pane="image"].digital #repairSec, [data-pane="image"].no-repair #levelSec, [data-pane="image"].no-repair #grp-clean { display: none; }
 .lut-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .lut-name { font-size: 12px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14em; }
 

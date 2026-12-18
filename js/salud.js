@@ -322,7 +322,7 @@ function frameAt(t, fps) { return Math.floor(t * fps + 1e-3); }
 /** Confianza reducida en los 3 fotogramas que siguen a una rotura reconstruida (1, 0,66, 0,33): el
     codificador de las gafas los predijo a partir del roto y heredan bloques. fi: índice del fotograma. */
 function distrustAfterGlitch(fi, set = health && health.shortSet) {
-  if (!set || !state.settings.patch || set.has(fi)) return 0;
+  if (!set || !state.settings.patch || state.noRepair || set.has(fi)) return 0;
   for (let j = 1; j <= 3; j++) if (set.has(fi - j)) return 1 - (j - 1) / 3;
   return 0;
 }
@@ -345,7 +345,7 @@ function shortGlitchSetRaw() {
 }
 /** Fotogramas a tapar al exportar: ráfagas de 1–3 fotogramas rotos. */
 function shortGlitchSet() {
-  if (!health || !state.settings.patch) return null;
+  if (!health || !state.settings.patch || state.noRepair) return null;
   if (health.shortSet) return health.shortSet;
   const set = new Set(), { lvl, n } = health;
   for (let k = 0; k < n;) {
