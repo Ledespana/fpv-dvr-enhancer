@@ -349,14 +349,21 @@ void main() {
    media del fotograma y solo si el fotograma no está roto entero (eso lo tapa la exportación).
    Se ensancha ±3 filas para cubrir los bordes de la franja. */
 const FS_ROWFLAG = HEAD + `
-uniform sampler2D uRow;
+uniform sampler2D uRow, uRawRow;
 uniform int uH;
 uniform float uStrength;
 out vec4 o;
 float rowAt(int y) { return texelFetch(uRow, ivec2(0, clamp(y, 0, uH - 1)), 0).r; }
+// Una fila que no encaja con la imagen anterior ya limpia, pero bastante mejor (menos de la mitad de fallos) con el
+// fotograma ORIGINAL anterior (sin reparar), es escena de verdad: un giro brusco o un cambio rápido de exposición
+// (p. ej. del cielo quemado al suelo), no interferencia (una franja rota no encaja con el original anterior, que
+// estaba limpio o tenía otro ruido: ahí los dos fallos son parecidos). Rellenarla con la imagen anterior dejaba
+// manchas de la escena anterior (cielo pegado, suelo deformado) tras los giros.
+bool sceneRow(int y, float f) { return texelFetch(uRawRow, ivec2(0, clamp(y, 0, uH - 1)), 0).r < 0.5 * f; }
 float raw(int y, float g) {
   float f = rowAt(y);
   float band = smoothstep(0.45, 0.7, f) * step(2.0 * g + 0.1, f);
+  if (band > 0.0 && sceneRow(y, f)) band = 0.0;
   // Línea fina (1–4 filas) de trazos con huecos: falla mucho más que las filas de alrededor
   float around = max(max(rowAt(y - 6), rowAt(y + 6)), max(rowAt(y - 9), rowAt(y + 9)));
   float line = smoothstep(0.22, 0.4, f - around) * step(1.5 * g + 0.08, f);

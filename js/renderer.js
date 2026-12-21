@@ -199,6 +199,8 @@ class Renderer {
     this.rowA = T(Math.ceil(W / 16), H, '32f', false);
     this.rowS = T(1, H, '32f', false);
     this.rowF = T(1, H, '32f', false);
+    this.rowA2 = T(Math.ceil(W / 16), H, '32f', false);   // fallo por fila frente al fotograma original anterior
+    this.rowS2 = T(1, H, '32f', false);
     this.shiftT = T(1, 1, '32f', false);
     this.nz = [T(w1, h1, '16f', false), T(w2, h2, '16f', false), T(w3, h3, '16f', true)];
     this.den = T(W, H, '16f', false);
@@ -296,7 +298,10 @@ class Renderer {
       const sig = Math.max(0.004, P.noise || 0.01), mvn = [1 / (8 * this.g0[0]), 1 / (8 * this.g0[1])];
       this._run(this.p.rowerr, this.rowA, { uCur: this.inputs[c].tex, uAcc: this.acc[pv].tex, uMV: this.mvF[c].tex, uSize: [W, H], uMVNorm: mvn, uThrY: Math.max(0.06, 4 * sig), uThrC: 0.06 });
       this._run(this.p.rowsum, this.rowS, { uSrc: this.rowA.tex, uN: this.rowA.w });
-      this._run(this.p.rowflag, this.rowF, { uRow: this.rowS.tex, uH: H, uStrength: P.repair });
+      // y frente al fotograma original anterior (sin reparar): distingue un giro brusco de una franja rota
+      this._run(this.p.rowerr, this.rowA2, { uCur: this.inputs[c].tex, uAcc: this.inputs[pv].tex, uMV: this.mvF[c].tex, uSize: [W, H], uMVNorm: mvn, uThrY: Math.max(0.06, 4 * sig), uThrC: 0.06 });
+      this._run(this.p.rowsum, this.rowS2, { uSrc: this.rowA2.tex, uN: this.rowA2.w });
+      this._run(this.p.rowflag, this.rowF, { uRow: this.rowS.tex, uRawRow: this.rowS2.tex, uH: H, uStrength: P.repair });
     }
     // Mapa de ruido local (anti-nieve): desviación respecto a la mediana vertical, reducida a 1/8
     this._run(this.p.noise, this.noiseFull, { uSrc: this.inputs[c].tex, uMax: [W - 1, H - 1] });

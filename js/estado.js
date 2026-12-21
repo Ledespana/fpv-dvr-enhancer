@@ -61,7 +61,7 @@ const TOGGLES = [
 ];
 
 // Valores fijos (ya no tienen control: los niveles automáticos cubren negros y gamma)
-const FIXED = { blacks: 0, gamma: 1.0, tint: 0, autoLevels: true, patch: true, debob: true, osdSharp: 0.8 };
+const FIXED = { blacks: 0, gamma: 1.0, tint: 0, autoLevels: true, patch: true, debob: true, osdSharp: 0.2 };   // OSD nítido: más alto convertía brillos del terreno junto al OSD en puntos blancos (DJI Goggles 3, visor mode)
 /* Señal: cuánto limpiar. */
 const LEVELS = {
   light: { tnr: 0.5, snr: 0.15, cnr: 0.6, rainbow: 0.55, snow: 0.35, cglitch: 0.6, repair: 0.8 },
