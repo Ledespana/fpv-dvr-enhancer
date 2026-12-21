@@ -4,6 +4,8 @@ Clean up and enhance the DVR footage from your FPV goggles, right in the browser
 
 **https://fpv-dvr-enhancer.com** · in Spanish: **https://fpv-dvr-enhancer.com/es**
 
+Also as offline apps, with the same engine: [iPhone and iPad](https://apps.apple.com/app/id6837929910) · [Android](https://play.google.com/store/apps/details?id=com.fpvdvrenhancer.app)
+
 Everything runs on your device: the video is never uploaded. It's a static site (HTML, CSS, ES modules and WebGL2 shaders) with no backend and no build step.
 
 ## What it does
