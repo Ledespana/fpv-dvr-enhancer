@@ -190,6 +190,7 @@
     <a href="#export">Export and speed</a>
     <a href="#graphics">Export only the graphics</a>
     <a href="#offline">Offline use</a>
+    <a href="#known">Known issues</a>
     <a href="#next">What's coming</a>
     <p class="grp">Help</p>
     <a href="#report">Report a bug or request a feature</a>
@@ -215,6 +216,7 @@
     <a href="#es-export">Exportar y velocidad</a>
     <a href="#es-graphics">Exportar solo los gráficos</a>
     <a href="#es-offline">Sin conexión</a>
+    <a href="#es-known">Problemas conocidos</a>
     <a href="#es-next">Lo que viene</a>
     <p class="grp">Ayuda</p>
     <a href="#es-report">Avisar de un fallo o pedir una función</a>
@@ -318,9 +320,11 @@
     <tr><td>HDZero BoxPro</td><td>Analog</td><td>TS, 720p 60 fps</td></tr>
     <tr><td>DJI Goggles 2 with analog module</td><td>Analog</td><td>AVI, 480p ~30 fps</td></tr>
     <tr><td>Fat Shark HDO</td><td>Analog</td><td>AVI, 480p ~25 fps</td></tr>
+    <tr><td>DJI Goggles 3 with visor mode</td><td>Analog</td><td>MP4, 240p (480p once processed on the visor's website)</td></tr>
     <tr><td>DJI O4 (wide lens) and O4 Pro cameras, recorded in DJI goggles</td><td>Digital</td><td>MP4 / MOV, 1080p</td></tr>
   </table></div>
   <p>The engine adapts to what it measures (lines and frames per second), not to the brand, so other goggles usually work. <b>Different goggles or camera?</b> Send us a 30–60 s clip through the <a href="#report">form</a>; it helps a lot.</p>
+  <p><b>DJI Goggles 3 with visor mode (analog):</b> the colours already come out well, so the image barely needs editing. Keep <span class="ui">Repair</span> on to fix rainbows and broken pixels, and use the <span class="ui">Natural</span> style at low intensity. The goggles record at 240p; start from the 480p version that the visor's website makes when you upload your videos: the result is noticeably better.</p>
 
   <h2 id="timeline">Timeline: trim, sections and speed</h2>
   <p>The timeline is where you edit: you can keep several parts of the flight, give each one its own speed, and export them joined into a single video.</p>
@@ -527,6 +531,13 @@
     <li>Either way, <b>your videos are never uploaded</b>: everything happens on your device.</li>
   </ul>
 
+  <h2 id="known">Known issues (in development)</h2>
+  <ul>
+    <li><b>Snow near the OSD (improved):</b> <span class="ui">Repair</span> could add white noise or snow to the terrain right next to the OSD characters. Much better now, but you may still see a few specks. If it bothers you, try a lighter <span class="ui">Signal</span> level or turn <span class="ui">Repair</span> off for that clip.</li>
+    <li><b>Rainbows:</b> we're working on a more advanced rainbow correction. The current one fixes the most common cases, but not all of them yet.</li>
+  </ul>
+  <p>Seen one of these, or something else? <a href="#report">Send us the clip</a>: real videos are what help us fix them.</p>
+
   <h2 id="next">What's coming</h2>
   <ul>
     <li><b>Live view on a tablet:</b> plug the goggles' HDMI output (e.g. HDZero) or a USB analog receiver into an iPad or Android tablet and watch the flight cleaned up, with the live minimap. For friends and spectators: the pilot keeps flying with the goggles.</li>
@@ -659,9 +670,11 @@
     <tr><td>HDZero BoxPro</td><td>Analógico</td><td>TS, 720p 60 fps</td></tr>
     <tr><td>DJI Goggles 2 con módulo analógico</td><td>Analógico</td><td>AVI, 480p ~30 fps</td></tr>
     <tr><td>Fat Shark HDO</td><td>Analógico</td><td>AVI, 480p ~25 fps</td></tr>
+    <tr><td>DJI Goggles 3 con visor mode</td><td>Analógico</td><td>MP4, 240p (480p si se procesa en la web del visor)</td></tr>
     <tr><td>Cámaras DJI O4 (gran angular) y O4 Pro, grabado en gafas DJI</td><td>Digital</td><td>MP4 / MOV, 1080p</td></tr>
   </table></div>
   <p>El motor se ajusta a lo que mide (líneas y fotogramas por segundo), no a la marca, así que otras gafas suelen funcionar. <b>¿Tienes otras gafas u otra cámara?</b> Mándanos un clip de 30–60 s con el <a href="#es-report">formulario</a>; ayuda mucho.</p>
+  <p><b>DJI Goggles 3 con visor mode (analógico):</b> los colores ya salen bien, así que la imagen apenas necesita edición. Deja <span class="ui">Reparar</span> activado para corregir el arcoíris y los píxeles rotos, y usa el estilo <span class="ui">Natural</span> con poca intensidad. Las gafas graban a 240p; parte de la versión de 480p que hace la web del visor al subir tus vídeos: el resultado mejora bastante.</p>
 
   <h2 id="es-timeline">Línea de tiempo: recortar, tramos y velocidad</h2>
   <p>La línea de tiempo es donde editas: puedes quedarte con varias partes del vuelo, darle a cada una su velocidad y exportarlas unidas en un solo vídeo.</p>
@@ -867,6 +880,13 @@
     <li><b>Web:</b> en teoría también, pero primero hay que cargarla :D. Con la página ya abierta sigue funcionando sin conexión; si la recargas sin conexión, no carga.</li>
     <li>En los dos casos, <b>tus vídeos nunca se suben</b>: todo pasa en tu equipo.</li>
   </ul>
+
+  <h2 id="es-known">Problemas conocidos (en desarrollo)</h2>
+  <ul>
+    <li><b>Nieve cerca del OSD (mejorado):</b> <span class="ui">Reparar</span> podía añadir ruido blanco o nieve en el terreno justo al lado de los caracteres del OSD. Ya está mucho mejor, pero aún puede verse algún punto suelto. Si te molesta, prueba un nivel de <span class="ui">Señal</span> más suave o desactiva <span class="ui">Reparar</span> en ese vídeo.</li>
+    <li><b>Arcoíris:</b> estamos trabajando en una corrección del arcoíris más avanzada. La actual arregla los casos más comunes, pero todavía no todos.</li>
+  </ul>
+  <p>¿Te has encontrado alguno de estos u otro? <a href="#es-report">Mándanos el clip</a>: los vídeos reales son lo que nos ayuda a arreglarlos.</p>
 
   <h2 id="es-next">Lo que viene</h2>
   <ul>

@@ -1116,10 +1116,18 @@ void main() {
           ivec2 c0 = ivec2(floor(s - 0.5));
           // tonos de alrededor (3×3 de la fuente): trazo = máximo, fondo/borde = mínimo
           float mxY = 0.0, mnY = 1.0;
+          vec3 av = vec3(0.0);
           for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-            float yy = dot(texelFetch(uS, clamp(c0 + ivec2(i, j), ivec2(0), lim), 0).rgb, vec3(0.299, 0.587, 0.114));
-            mxY = max(mxY, yy); mnY = min(mnY, yy);
+            vec3 cc = texelFetch(uS, clamp(c0 + ivec2(i, j), ivec2(0), lim), 0).rgb;
+            float yy = dot(cc, vec3(0.299, 0.587, 0.114));
+            mxY = max(mxY, yy); mnY = min(mnY, yy); av += cc;
           }
+          // Fuera de las celdas fijas del OSD (solo en la zona donde aparece texto que cambia), un brillo con color
+          // uniforme alrededor es terreno (hierba o tierra al sol), no OSD: el arcoíris del OSD alterna tonos y se
+          // anula al promediar. Sin esto, esos brillos salían como puntos blancos junto a las letras.
+          av /= 9.0;
+          float avChroma = length(av - vec3(dot(av, vec3(0.299, 0.587, 0.114))));
+          float terrain = (1.0 - smoothstep(0.15, 0.5, om.r)) * smoothstep(0.16, 0.24, avChroma);
           // trazo fino: el claro no se extiende más de ~5 px en horizontal Y en vertical (una lámpara o el
           // cielo sí); así solo se tocan letras e iconos del OSD
           float hb = 0.0, vb = 0.0, thr = mix(mnY, mxY, 0.6);
@@ -1131,7 +1139,7 @@ void main() {
           // Fuentes pequeñas (AVI, perfil de la fuente): con fondo claro el recuento ve claro alrededor y no
           // reconocía el OSD (dígitos huecos y con color). La carrera continua se corta en el borde negro.
           if (uOsdFull == 2) thin = max(thin, 1.0 - smoothstep(5.0, 8.0, min(osdRun(c0, ivec2(1, 0), lim, thr), osdRun(c0, ivec2(0, 1), lim, thr))));
-          float osdLike = presence * smoothstep(0.68, 0.82, mxY) * smoothstep(0.12, 0.25, mxY - mnY) * thin;
+          float osdLike = presence * smoothstep(0.68, 0.82, mxY) * smoothstep(0.12, 0.25, mxY - mnY) * thin * (1.0 - terrain);
           osdPx = osdLike;   // el OSD nunca recibe la nitidez general (le crea halos), esté o no activado
           // Reproducción a media resolución: las letras quedan de 1–2 px y se deforman al escalar. Allí se usa el
           // fotograma original a resolución completa (sin color), que conserva su forma.
